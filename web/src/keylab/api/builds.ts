@@ -1,4 +1,4 @@
-import { get, keylab, type Schemas } from './client.ts'
+import { API_BASE, get, keylab, type Schemas } from './client.ts'
 
 // A member's saved builds (US-08): BLD-01 lists them, BLD-02 saves one with an
 // Idempotency-Key so a retried click never makes two, BLD-04 renames or
@@ -23,6 +23,25 @@ export async function listMyBuilds(query: { page_size?: number; page_token?: str
  */
 export function getBuild(id: string): Promise<Build> {
   return get('/builds/{id}', { path: { id } })
+}
+
+/**
+ * BLD-08 (US-11): the build's share card as a PNG, drawn by the API. The
+ * build's version is in the query so a rename or save shows the new card at
+ * once; the API itself answers by ETag.
+ */
+export function shareImageUrl(build: Pick<Build, 'id' | 'version'>): string {
+  return `${API_BASE}/builds/${encodeURIComponent(build.id)}/share-image?v=${build.version ?? 0}`
+}
+
+/** "night-thock-65.png", the file name Save image gives the card. */
+export function shareImageFile(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `${slug || 'keylab-build'}.png`
 }
 
 /** BLD-02. Starts private. 422 names each part that is not offered any more. */

@@ -301,7 +301,7 @@ export interface paths {
         };
         /**
          * Share card image
-         * @description **BLD-08** · access: Public or owner · stories: US-11 · module: `builds`
+         * @description **BLD-08** · access: Public or owner · stories: US-11 · module: `builds`. BuildCard's share variant as a 592 by 770 PNG, drawn on the first request and kept until the build changes. Sent with `Cache-Control: no-cache` and the build's row version as `ETag`.
          */
         get: operations["getShareImage"];
         put?: never;
@@ -3129,6 +3129,13 @@ export interface operations {
                 content: {
                     "image/png": string;
                 };
+            };
+            /** @description Not modified (the `If-None-Match` tag is the build's current one) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { deleteBuild, listMyBuilds, updateBuild, type Build } from '../api/builds.ts'
+import { deleteBuild, listMyBuilds, shareImageFile, shareImageUrl, updateBuild, type Build } from '../api/builds.ts'
 import { SIGN_IN_URL, toApiProblem } from '../api/problem.ts'
 import { useHealth } from '../api/useHealth.ts'
 import BuildCard from '../builder/BuildCard.tsx'
@@ -14,8 +14,10 @@ import './builds.css'
 // If-Match). A stale tag means the build changed elsewhere: the page asks to
 // reload instead of overwriting it. US-12 adds the public switch (BLD-04) and
 // Delete build with a confirmation (BLD-05), both with If-Match. "Type on
-// it" (US-14, BuildsMobile) opens the build in the playground. The parts
-// list (US-10) and share card (US-11) come with their stories.
+// it" (US-14, BuildsMobile) opens the build in the playground. The Share
+// card (US-11) shows the API's PNG (BLD-08) beside the build on desktop and
+// in a sheet on a phone, with Save image and Copy link. The parts list (US-10)
+// comes with its story.
 
 type Arrived = { saved?: string; select?: string } | null
 
@@ -52,6 +54,7 @@ export default function BuildsPage() {
   const [loadError, setLoadError] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(arrived?.saved ?? arrived?.select ?? null)
   const [status, setStatus] = useState('')
+  const [sharing, setSharing] = useState(false)
   const names = usePartNames(builds ?? [])
   const signedIn = health.state === 'ok' && health.health.authenticated
 
@@ -198,9 +201,15 @@ export default function BuildsPage() {
               onDeleted={deleted}
               onReload={load}
             />
-            <Link className="kc coral bld-type" to={`/keylab/playground?build=${encodeURIComponent(selected.id)}`} data-testid="type-on-it">
-              Type on it
-            </Link>
+            <div className="bld-actions">
+              <button type="button" className="kc primary phone" onClick={() => setSharing(true)} data-testid="open-share">
+                <ShareIcon />
+                Share card
+              </button>
+              <Link className="kc coral bld-type" to={`/keylab/playground?build=${encodeURIComponent(selected.id)}`} data-testid="type-on-it">
+                Type on it
+              </Link>
+            </div>
             <div className="desk">
               <BuildCard build={selected} names={names} keyboardWidth={406} />
             </div>
@@ -208,20 +217,32 @@ export default function BuildsPage() {
               <BuildCard build={selected} names={names} keyboardWidth={296} />
             </div>
           </section>
+
+          <section aria-labelledby="share-h" className="bld-share desk" data-testid="share-card">
+            <h2 id="share-h" className="bld-share-h">
+              Share card
+            </h2>
+            <ShareCardBody key={`${selected.id}:${selected.version}`} build={selected} />
+            <p className="bld-share-note">The link opens a playable preview, so friends can hear the build too.</p>
+          </section>
         </div>
       )}
+      {selected && sharing && <ShareSheet build={selected} onClose={() => setSharing(false)} />}
     </div>
   )
 }
 
-/**
- * US-09: a public build's link, the page guests open and hear
- * (/keylab/b/:id). "Copy link" is the Share card's button (BuildsDesktop);
- * the rest of the card comes with US-11.
- */
-function BuildLink({ id }: { id: string }) {
+function ShareIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
+      <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+    </svg>
+  )
+}
+
+/** Copies a build's link (/keylab/b/:id) and says how it went for a moment. */
+function useCopyLink(id: string): [copied: 'yes' | 'no' | null, copy: () => void] {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
-  const path = `/keylab/b/${encodeURIComponent(id)}`
 
   useEffect(() => {
     if (!copied) return
@@ -230,7 +251,7 @@ function BuildLink({ id }: { id: string }) {
   }, [copied])
 
   function copy() {
-    const url = new URL(path, window.location.origin).toString()
+    const url = new URL(`/keylab/b/${encodeURIComponent(id)}`, window.location.origin).toString()
     if (!navigator.clipboard) {
       setCopied('no')
       return
@@ -240,6 +261,94 @@ function BuildLink({ id }: { id: string }) {
       () => setCopied('no'),
     )
   }
+
+  return [copied, copy]
+}
+
+/**
+ * US-11: the card as the API draws it (BLD-08), Save image (the PNG as a
+ * download) and Copy link. A private build's link opens only for its owner,
+ * so copying it says so.
+ */
+function ShareCardBody({ build }: { build: Build }) {
+  const [copied, copy] = useCopyLink(build.id)
+  const [broken, setBroken] = useState(false)
+  const src = shareImageUrl(build)
+  const isPublic = build.visibility === 'public'
+
+  return (
+    <>
+      {broken ? (
+        <p className="bld-share-missing" role="alert">
+          The card could not be drawn. Reload to try again.
+        </p>
+      ) : (
+        <img
+          key={src}
+          className="bld-share-img"
+          src={src}
+          width={296}
+          height={385}
+          alt={`Share card for ${build.name}`}
+          data-testid="share-image"
+          onError={() => setBroken(true)}
+        />
+      )}
+      <div className="bld-share-actions">
+        <a className="kc primary" href={src} download={shareImageFile(build.name)} data-testid="save-image">
+          Save image
+        </a>
+        <button type="button" className="kc bld-share-copy" onClick={copy} data-testid="share-copy-link">
+          {copied === 'yes' ? 'Link copied' : 'Copy link'}
+        </button>
+      </div>
+      <p className="mono bld-public-note bld-share-status" role="status">
+        {copied === 'no'
+          ? 'Copy did not work. Open the link and copy it from the address bar.'
+          : copied === 'yes' && !isPublic
+            ? 'This build is private: turn on Public build so friends can open the link.'
+            : ''}
+      </p>
+    </>
+  )
+}
+
+/** BuildsMobile's sheet: the Share card over the page, closed by ×, the backdrop or Escape. */
+function ShareSheet({ build, onClose }: { build: Build; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="bld-sheet" role="dialog" aria-modal="true" aria-label="Share build" data-testid="share-sheet">
+      <button type="button" className="bld-sheet-back" aria-label="Close share sheet" onClick={onClose} />
+      <div className="bld-sheet-body">
+        <div className="bld-sheet-head">
+          <h2 className="bld-sheet-h">Share build card</h2>
+          <button type="button" className="kc icon" aria-label="Close" onClick={onClose} autoFocus>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <ShareCardBody key={`${build.id}:${build.version}`} build={build} />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * US-09: a public build's link, the page guests open and hear
+ * (/keylab/b/:id), beside the Public build switch. The Share card (US-11)
+ * has its own Copy link.
+ */
+function BuildLink({ id }: { id: string }) {
+  const [copied, copy] = useCopyLink(id)
+  const path = `/keylab/b/${encodeURIComponent(id)}`
 
   return (
     <div className="bld-link">

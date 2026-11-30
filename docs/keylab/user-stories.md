@@ -171,7 +171,7 @@ As a visitor, I want to open a shared build link and hear it without signing up.
 
 - [x] Public build opens for guests; a private one returns 404 to others
 - [x] Keyboard preview plays the build's sound recipe
-- [ ] Link preview metadata uses the share image
+- [x] Link preview metadata uses the share image
 
 ### US-14 · Type on any build in the playground
 
@@ -225,9 +225,9 @@ As a member, I want a share card image of my build.
 
 **Done when**
 
-- [ ] GET /v1/builds/{id}/share-image returns a PNG matching the share card design
-- [ ] Image rendered on first request and cached until the build changes
-- [ ] Save image downloads it; Copy link copies the build URL
+- [x] GET /v1/builds/{id}/share-image returns a PNG matching the share card design
+- [x] Image rendered on first request and cached until the build changes
+- [x] Save image downloads it; Copy link copies the build URL
 
 ### US-13 · Keep a guest build after sign-up
 

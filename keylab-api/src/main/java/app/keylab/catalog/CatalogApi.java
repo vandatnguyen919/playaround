@@ -1,6 +1,8 @@
 package app.keylab.catalog;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What other modules may ask the catalog. {@code builds} checks a build's
@@ -18,6 +20,13 @@ public interface CatalogApi {
      * @return the problems, one per bad part, or none with the sound and the keycap set's look
      */
     PartsReview review(PartsChoice parts);
+
+    /**
+     * The names and colours of a build's parts, for its share card (US-11) and
+     * parts list (US-10). Retired parts are named too, since a saved build
+     * keeps them; a part the catalog never had, or one left out, is null.
+     */
+    PartNames names(PartsChoice parts);
 
     /**
      * Catalog slugs and ids as the builder sends them; a part left out is null.
@@ -52,6 +61,32 @@ public interface CatalogApi {
     /** The filters and meter of BLD-10, without the samples. */
     record Sound(double lowShelfDb, double highShelfDb, double reverbMix, double gainDb, double meterPosition,
             String meterWord) {
+    }
+
+    /**
+     * @param switchPart null when unknown
+     * @param keycapSet null when none was chosen or it is unknown
+     * @param mods each known mod's name by slug
+     */
+    record PartNames(SwitchName switchPart, KeycapSetName keycapSet, String caseMaterial, String plate, String mount,
+            Map<String, String> mods) {
+
+        public PartNames {
+            mods = Map.copyOf(mods);
+        }
+    }
+
+    /**
+     * @param type linear, tactile, clicky or silent
+     * @param stemColor {@code #RRGGBB}, or null
+     * @param forceG null when not known
+     */
+    record SwitchName(String name, String type, String stemColor, BigDecimal forceG) {
+    }
+
+    /** A keycap set's name, make and colourway ({@code #RRGGBB} each). */
+    record KeycapSetName(String name, String material, String profile, String alphaHex, String modHex,
+            String accentHex) {
     }
 
     /** What a keycap set is made of, so a build can show it. */

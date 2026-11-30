@@ -103,8 +103,11 @@ invalid one `domain/InvalidSoundMix.java`.
       /keylab/b/{id} reads BLD-03 and BLD-10, and the gateway writes its
       link preview into the HTML. US-14 needed no change either: the
       playground reads BLD-03 and BLD-10, and the builder now sends
-      deskPad, which BLD-02 and BLD-04 already stored. BuildsApi waits
-      for US-26.)
+      deskPad, which BLD-02 and BLD-04 already stored. US-11 added
+      ShareImages (BLD-08), the domain's ShareCard, ShareImage and the
+      ShareCardPainter port, adapter/out/sharecard (Java2D, kept in memory,
+      not stored), and PartsCatalog.names through CatalogApi.names.
+      BuildsApi waits for US-26.)
       BuildsApi.java          public: isPublicBuildOf(owner, buildId), for
                               community's daily-driver check (US-26)
       BuildPublished.java     public event: a build became public, or a public
@@ -131,7 +134,7 @@ invalid one `domain/InvalidSoundMix.java`.
       adapter/out/persistence/  JdbcBuilds: schema "builds" (builds, build_versions,
                                 build_version_mods, share_links)
       adapter/out/catalog/      PartsCatalog through catalog.CatalogApi
-      adapter/out/sharecard/    renders and stores the share PNG (BLD-08)
+      adapter/out/sharecard/    draws the share PNG (BLD-08); kept in memory, not stored
 
 `builds` depends on `catalog` (it checks parts through `CatalogApi`, which the
 first builds story creates) and on nothing else; `community` depends on

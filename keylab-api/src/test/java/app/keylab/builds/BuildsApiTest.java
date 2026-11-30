@@ -11,8 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.ByteArrayInputStream;
+import java.awt.image.BufferedImage;
 import java.util.UUID;
 
+import javax.imageio.ImageIO;
+
+import app.keylab.builds.application.ShareImages;
 import app.keylab.shared.security.Roles;
 import app.keylab.testing.IntegrationTest;
 import app.keylab.testing.StubJwks;
@@ -40,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
  * the test's own. Each test signs in as a new member, so lists start empty.
  * US-12: the visibility toggle (BLD-04 with If-Match), delete (BLD-05 with
  * If-Match), the build's link (BLD-03) and the events the profile's
- * daily-driver pin listens to.
+ * daily-driver pin listens to. US-11: the share card image (BLD-08).
  */
 @RecordApplicationEvents
 class BuildsApiTest extends IntegrationTest {
@@ -61,6 +66,9 @@ class BuildsApiTest extends IntegrationTest {
 
     @Autowired
     ApplicationEvents events;
+
+    @Autowired
+    ShareImages shareImages;
 
     @BeforeEach
     void newMemberAndSwitch() throws Exception {
@@ -467,6 +475,66 @@ class BuildsApiTest extends IntegrationTest {
     // --- Helpers ------------------------------------------------------------------------
 
     /** The BuildInput example of openapi-v1.yaml, with seed parts and the test's switch. */
+    // --- US-11 share card (BLD-08) ---------------------------------------------------------
+
+    @Test
+    void theShareCardIsAPngForTheSamePeopleAsTheBuild() throws Exception {
+        String publicBuild = create(nightThock("public"));
+        MvcResult image = mvc.perform(get(publicBuild + "/share-image"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "image/png"))
+            .andExpect(header().string("ETag", "\"1\""))
+            .andExpect(header().string("Cache-Control", containsString("no-cache")))
+            .andExpect(header().string("Cache-Control", containsString("public")))
+            .andReturn();
+        BufferedImage png = ImageIO.read(new ByteArrayInputStream(image.getResponse().getContentAsByteArray()));
+        // BuildCard.dc.html's share variant, 296 by 385, drawn twice as large.
+        assertThat(png.getWidth()).isEqualTo(592);
+        assertThat(png.getHeight()).isEqualTo(770);
+        // The card's yellow (#FFD24D) inside the border, and its black border.
+        assertThat(png.getRGB(20, 300) & 0xFFFFFF).isEqualTo(0xFFD24D);
+        assertThat(png.getRGB(1, 300) & 0xFFFFFF).isEqualTo(0x000000);
+
+        String privateBuild = create(nightThock(null));
+        mvc.perform(asMember(get(privateBuild + "/share-image")))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", containsString("private")));
+        mvc.perform(get(privateBuild + "/share-image")).andExpect(status().isNotFound());
+        mvc.perform(bearer(get(privateBuild + "/share-image"), memberToken(UUID.randomUUID())))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("build_not_found"));
+        mvc.perform(get(BUILDS + "/" + UUID.randomUUID() + "/share-image")).andExpect(status().isNotFound());
+        mvc.perform(get(BUILDS + "/not-a-uuid/share-image")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theShareCardIsDrawnOnceAndAgainWhenTheBuildChanges() throws Exception {
+        String location = create(nightThock("public"));
+        UUID id = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
+        UUID owner = ownerOf(id);
+
+        app.keylab.builds.domain.ShareImage first = shareImages.image(null, id);
+        assertThat(shareImages.image(owner, id).png()).isSameAs(first.png());
+        mvc.perform(get(location + "/share-image").header("If-None-Match", "\"1\""))
+            .andExpect(status().isNotModified());
+
+        mvc.perform(asMember(patch(location)).contentType(MERGE_PATCH).header("If-Match", "\"1\"")
+                .content("{ \"name\": \"Day Clack 65\" }"))
+            .andExpect(status().isOk());
+        app.keylab.builds.domain.ShareImage renamed = shareImages.image(null, id);
+        assertThat(renamed.version()).isEqualTo(2);
+        assertThat(renamed.png()).isNotEqualTo(first.png());
+        mvc.perform(get(location + "/share-image").header("If-None-Match", "\"1\""))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"2\""));
+
+        // Private again: the image goes with the build.
+        mvc.perform(asMember(patch(location)).contentType(MERGE_PATCH).header("If-Match", "\"2\"")
+                .content("{ \"visibility\": \"private\" }"))
+            .andExpect(status().isOk());
+        mvc.perform(get(location + "/share-image")).andExpect(status().isNotFound());
+    }
+
     String nightThock(String visibility) {
         return """
                 { "name": "Night Thock 65", %s "layout": "65",
