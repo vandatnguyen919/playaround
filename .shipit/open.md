@@ -55,7 +55,7 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
-## US-01 Onboarding: experience, sound, layout (2026-11-30, branch feat/us-01-onboarding, stacked on US-13)
+## US-01 Onboarding: experience, sound, layout (2026-11-30, PR #83, stacked on PR #82)
 
 keylab-api: ME-06 in `community`, its first story, built thin (`community/onboarding/`:
 `OnboardingController`, `Onboarding`, table `community.onboarding` in `V2__onboarding.sql`).
@@ -85,7 +85,7 @@ Left:
 - **Onboarding shows from `/keylab` only;** a member arriving on another KeyLab page by link sees
   it the next time they open the builder's home.
 
-## US-13 Keep a guest build after sign-up (2026-11-30, branch feat/us-13-guest-import, stacked on US-10)
+## US-13 Keep a guest build after sign-up (2026-11-30, PR #82, stacked on PR #81)
 
 keylab-api: BLD-09 `POST /v1/me/builds/imports` in `builds` (`ImportGuestBuilds`, on
 `BuildController`), with an Idempotency-Key. Up to 3 builds, each checked as BLD-02 checks one,
@@ -108,7 +108,7 @@ Left:
   until you do."
 - **ADM-12's "Guest builds" setting** (turning guest builds off) waits for US-43.
 
-## US-10 Parts list for a build (2026-11-30, branch feat/us-10-parts-list, stacked on US-11)
+## US-10 Parts list for a build (2026-11-30, PR #81, stacked on PR #80)
 
 Branched from `feat/us-11-share-card`, since it reuses `CatalogApi.names`. keylab-api: BLD-07
 `GET /v1/builds/{id}/parts-list` in `builds` (`PartsLists`, domain `PartsList` and
@@ -133,7 +133,7 @@ Left:
   story adds that table.
 - **Review.** Next action: open the PR after US-11's, then update the Notion ticket.
 
-## US-11 Share card image of a build (2026-11-30, branch feat/us-11-share-card)
+## US-11 Share card image of a build (2026-11-30, PR #80)
 
 Branched from `main` after PR #79. keylab-api: BLD-08 `GET /v1/builds/{id}/share-image` in
 `builds` (`ShareImages`, domain `ShareCard`/`ShareImage`/`ShareCardPainter`,
