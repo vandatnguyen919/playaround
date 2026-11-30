@@ -15,7 +15,8 @@ let context: AudioContext | null = null
 let reverbImpulse: AudioBuffer | null = null
 const decoded = new Map<string, Promise<AudioBuffer>>()
 
-function audio(): AudioContext | null {
+/** The page's one AudioContext, resumed; null when the browser has no Web Audio. */
+export function audio(): AudioContext | null {
   if (!context) {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Ctor) {
@@ -83,13 +84,22 @@ export type PlayedSound = {
   url: string
   filters: SoundRecipe['filters']
   meter: SoundRecipe['meter']
+  /** The output volume (0..1) and room mix this stroke played with. */
+  volume: number
+  reverbMix: number
 }
+
+/**
+ * How the listener hears it (the playground, US-14): `volume` 0..1 scales
+ * the output, `reverbMix` replaces the recipe's room mix (0..0.4).
+ */
+export type Listening = { volume?: number; reverbMix?: number }
 
 /**
  * Plays one stroke of a recipe. Falls back to the press take when there is
  * no release. Rejects when the browser cannot play it.
  */
-export async function playStroke(recipe: SoundRecipe, stroke: Stroke): Promise<void> {
+export async function playStroke(recipe: SoundRecipe, stroke: Stroke, listening: Listening = {}): Promise<void> {
   const ctx = audio()
   if (!ctx) {
     throw new Error('This browser cannot play sounds.')
@@ -100,7 +110,9 @@ export async function playStroke(recipe: SoundRecipe, stroke: Stroke): Promise<v
   }
   failed.delete(sample.url)
   const buffer = await take(ctx, sample.url)
-  const { lowShelfDb = 0, highShelfDb = 0, reverbMix = 0, gainDb = 0 } = recipe.filters
+  const { lowShelfDb = 0, highShelfDb = 0, gainDb = 0 } = recipe.filters
+  const reverbMix = listening.reverbMix ?? recipe.filters.reverbMix ?? 0
+  const volume = Math.min(1, Math.max(0, listening.volume ?? 1))
 
   const source = ctx.createBufferSource()
   source.buffer = buffer
@@ -113,7 +125,7 @@ export async function playStroke(recipe: SoundRecipe, stroke: Stroke): Promise<v
   high.frequency.value = HIGH_SHELF_HZ
   high.gain.value = highShelfDb
   const out = ctx.createGain()
-  out.gain.value = Math.pow(10, gainDb / 20) * (stroke === 'release' ? RELEASE_GAIN : 1)
+  out.gain.value = Math.pow(10, gainDb / 20) * (stroke === 'release' ? RELEASE_GAIN : 1) * volume
 
   const dry = ctx.createGain()
   dry.gain.value = 1 - reverbMix
@@ -129,7 +141,7 @@ export async function playStroke(recipe: SoundRecipe, stroke: Stroke): Promise<v
   // What plays, for anyone listening (the e2e test, a debugging session).
   window.dispatchEvent(
     new CustomEvent<PlayedSound>('keylab-sound', {
-      detail: { stroke, url: sample.url, filters: recipe.filters, meter: recipe.meter },
+      detail: { stroke, url: sample.url, filters: recipe.filters, meter: recipe.meter, volume, reverbMix },
     }),
   )
 

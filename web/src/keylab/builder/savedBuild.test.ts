@@ -76,7 +76,7 @@ test('no switch yet means nothing to save; a mod the builder no longer offers is
 
 test('saving new parts clears the parts the build no longer has and keeps the name', () => {
   const patch = partsPatch({ name: 'ignored', layout: '65', switch: { slug: 'milk-yellow' } })
-  assert.deepEqual(patch, { layout: '65', switch: { slug: 'milk-yellow' }, mods: [], keycaps: null, case: null })
+  assert.deepEqual(patch, { layout: '65', switch: { slug: 'milk-yellow' }, mods: [], keycaps: null, case: null, deskPad: null })
   assert.equal('name' in patch, false)
 })
 
@@ -147,4 +147,11 @@ test('a build with only a switch asks for the switch alone; one with no switch a
     mount: undefined,
   })
   assert.equal(recipeQueryOf({ ...NIGHT_THOCK, switch: undefined } as unknown as Build), null)
+})
+
+test('the desk pad picked on the builder pages is saved with the build and patched like a part', () => {
+  const input = buildInput({ switch: 'milk-yellow', deskPad: 'walnut' }, MODS, 'Desk')
+  assert.equal(input?.deskPad, 'walnut')
+  assert.equal(partsPatch(input!).deskPad, 'walnut')
+  assert.equal(buildInput({ switch: 'milk-yellow' }, MODS, 'Bare')?.deskPad, undefined)
 })

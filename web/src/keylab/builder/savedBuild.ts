@@ -62,6 +62,9 @@ export function buildInput(state: BuildState, mods: Mod[], name: string): BuildI
   if (c && (c.material || c.color || c.plate || c.mount)) {
     input.case = { material: c.material, color: c.color, plate: c.plate, mount: c.mount }
   }
+  if (state.deskPad) {
+    input.deskPad = state.deskPad
+  }
   return input
 }
 
@@ -76,6 +79,7 @@ export function partsPatch(input: BuildInput): Record<string, unknown> {
     mods: input.mods ?? [],
     keycaps: input.keycaps ?? null,
     case: input.case ?? null,
+    deskPad: input.deskPad ?? null,
   }
 }
 

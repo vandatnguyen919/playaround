@@ -51,9 +51,21 @@ function layout(): Key[] {
 
 const KEYS = layout()
 
+/** Inputs that take no text: typing on the board still plays while one has focus. */
+const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color'])
+/** Keys those inputs use themselves. */
+const CONTROL_KEYS = /^(Arrow|Page|Home$|End$|Tab$|Space$|Enter$)/
+
 export type KeyboardHandle = {
   /** Presses a random letter key briefly, as the design does after a toggle. */
   ping: () => void
+  /**
+   * Presses the key with this KeyboardEvent.code, as the playground's typing
+   * field does (US-14). False when the board has no such key.
+   */
+  press: (code: string) => boolean
+  /** Lets go of the key with this code. */
+  release: (code: string) => void
 }
 
 export type KeyboardProps = {
@@ -117,6 +129,16 @@ const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ w
       down(key.id)
       window.setTimeout(() => up(key.id), 95)
     },
+    press: (code: string) => {
+      const key = KEYS.find((k) => k.code === code)
+      if (!key) return false
+      down(key.id)
+      return true
+    },
+    release: (code: string) => {
+      const key = KEYS.find((k) => k.code === code)
+      if (key) up(key.id)
+    },
   }), [down, up])
 
   useEffect(() => {
@@ -125,8 +147,16 @@ const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ w
     }
     const target = (event: KeyboardEvent) => {
       const el = event.target as HTMLElement | null
-      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) {
+      if (el && (el.isContentEditable || ['TEXTAREA', 'SELECT'].includes(el.tagName))) {
         return null
+      }
+      // A text field keeps every key. A slider, checkbox or button keeps only
+      // the keys it works with, so letters still play after moving a slider.
+      if (el?.tagName === 'INPUT') {
+        const type = (el as HTMLInputElement).type
+        if (!NON_TEXT_INPUTS.has(type) || CONTROL_KEYS.test(event.code)) {
+          return null
+        }
       }
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return null

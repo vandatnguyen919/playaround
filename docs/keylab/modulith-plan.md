@@ -101,7 +101,10 @@ invalid one `domain/InvalidSoundMix.java`.
       adapter/out/events/SpringBuildNotices, and SharedBuildController for
       BLD-03's access rule. US-09 needed no change here: the shared page
       /keylab/b/{id} reads BLD-03 and BLD-10, and the gateway writes its
-      link preview into the HTML. BuildsApi waits for US-26.)
+      link preview into the HTML. US-14 needed no change either: the
+      playground reads BLD-03 and BLD-10, and the builder now sends
+      deskPad, which BLD-02 and BLD-04 already stored. BuildsApi waits
+      for US-26.)
       BuildsApi.java          public: isPublicBuildOf(owner, buildId), for
                               community's daily-driver check (US-26)
       BuildPublished.java     public event: a build became public, or a public

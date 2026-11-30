@@ -19,6 +19,7 @@ import Keyboard, { type KeyboardHandle } from '../builder/Keyboard.tsx'
 import { keyColors } from '../builder/keycaps.ts'
 import { cleanLevels, meterX, modParams } from '../builder/mods.ts'
 import { PADS } from '../builder/pads.ts'
+import { useDeskPad } from '../builder/useDeskPad.ts'
 import { playStroke, preload } from '../builder/recipePlayer.ts'
 import { useBuildSwitch } from '../builder/useBuildSwitch.ts'
 import './mods.css'
@@ -44,7 +45,7 @@ export default function CasePage() {
   const [mod, setMod] = useState<string[] | null>(null)
   const [recipe, setRecipe] = useState<SoundRecipe | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
-  const [pad, setPad] = useState(0)
+  const [pad, setPad] = useDeskPad()
   const [padOpen, setPadOpen] = useState(false)
   const [saved] = useState(() => loadBuild())
   const [keycaps, setKeycaps] = useState<ReturnType<typeof keyColors>>(undefined)

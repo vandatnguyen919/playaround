@@ -16,6 +16,7 @@ import LibraryPage from './site/LibraryPage.tsx'
 import SwitchPage from './site/SwitchPage.tsx'
 import LandingPage from './site/LandingPage.tsx'
 import SharedBuildPage from './site/SharedBuildPage.tsx'
+import PlaygroundPage from './playground/PlaygroundPage.tsx'
 
 // The KeyLab app, under /keylab. The gateway serves index.html for /keylab/**
 // (SpaConfig), and main.tsx loads this chunk for those paths only.
@@ -41,6 +42,12 @@ const router = createBrowserRouter([
     ],
   },
   {
+    // The sound playground (US-14): a frame of its own, no app sidebar.
+    // ?build=<id> plays a saved build; without it, the build being made.
+    path: '/keylab/playground',
+    element: <PlaygroundPage />,
+  },
+  {
     // The public site: marketing nav and footer, open to guests.
     path: '/keylab',
     element: <SiteFrame />,
@@ -63,7 +70,6 @@ const router = createBrowserRouter([
       { path: 'mods', element: <ModsPage /> },
       { path: 'keycaps', element: <KeycapsPage /> },
       { path: 'case', element: <CasePage /> },
-      { path: 'playground', element: <Placeholder label="Playground" title="Sound playground" /> },
       { path: 'builds', element: <BuildsPage /> },
       { path: 'profile', element: <Placeholder label="Profile" title="Profile" /> },
       { path: 'settings', element: <Placeholder label="Settings" title="Settings" /> },

@@ -190,6 +190,8 @@ BLD-03, BLD-04 visibility and BLD-05 details (US-12): BLD-03 opens a public buil
 
 The shared page (US-09): a build's link is `/keylab/b/{id}` in the web app, open to guests. It reads BLD-03 and plays BLD-10 with the build's parts (`switch`, `variant`, each mod as `slug` or `slug:level`, `keycap_set`, `case_material`, `plate`, `mount`). A private, deleted or unknown build shows the same "Build not found". Chat apps read link previews from the HTML without running the app, so the gateway serves `/keylab/b/{id}` itself: it asks BLD-03 as a guest and, for a public build only, writes the title (`<name> · KeyLab`) and Open Graph and Twitter card tags into `index.html`, with `og:image` and `twitter:image` pointing at BLD-08 (`/bff/keylab/v1/builds/{id}/share-image`). Anything else, keylab-api down included, gets the plain page. The page is sent with `Cache-Control: no-cache`.
 
+The playground (US-14): `/keylab/playground?build={id}` reads BLD-03 and plays BLD-10 with the build's parts, the same query as the shared page; a private, deleted or unknown build shows "Build not found". Without `build` it plays the build on hand in the builder. It is open to guests, since BLD-03 decides who sees a build. The build's `deskPad` (already in BLD-02 and BLD-04) is now sent by the builder, so the playground starts on the saved pad. Volume and room are kept in the browser until ACC-01's master volume (US-27) exists; the ambient scenes and the typing test run in the browser, and no typing result is stored yet (`typing_results` waits for a story that needs it).
+
 The build body that BLD-02 accepts and BLD-03 returns:
 
 ```json

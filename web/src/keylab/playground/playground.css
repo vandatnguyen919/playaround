@@ -1,0 +1,479 @@
+/* The sound playground (PlaygroundDesktop.dc.html, PlaygroundMobile.dc.html). */
+.pg {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fffdf5;
+  color: #000;
+  transition: background 250ms ease;
+}
+
+/* Ambient scenes (AMB): the page behind the board. */
+.pg.amb-desk {
+  background: #ffe9b8;
+}
+.pg.amb-cafe {
+  background: #f7d2c2;
+}
+.pg.amb-night {
+  background: #2c2a5a;
+  color: #fffdf5;
+}
+
+.pg .phone-only {
+  display: none;
+}
+
+.pg .kc[aria-checked='true'] {
+  background: var(--acc);
+}
+
+.pg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 28px;
+  border-bottom: 3px solid #000;
+  background: var(--acc);
+  color: #000;
+}
+
+.pg-h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 30px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.pg-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 2px solid #000;
+  background: #fffdf5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pg-controls {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+}
+
+.pg-ambient {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pg-modes {
+  display: flex;
+  gap: 8px;
+}
+
+.pg-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 28px 28px 36px;
+}
+
+.pg-board-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0 10px 10px 0;
+}
+
+.pg-pad {
+  position: relative;
+  border: 3px solid #000;
+  box-shadow: 8px 8px 0 #000;
+  padding: 76px 26px 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pg-pad .stage-stitch {
+  inset: 7px;
+}
+
+.pg-board {
+  position: relative;
+}
+
+.pg-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pg-typing {
+  width: 100%;
+  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pg-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.pg-line {
+  flex: 999 1 520px;
+  margin: 0;
+  font-size: 24px;
+  line-height: 36px;
+  font-weight: 700;
+  padding: 14px 18px;
+  border: 3px solid #000;
+  background: var(--sky);
+  color: #000;
+  box-shadow: 5px 5px 0 #000;
+}
+
+.pg-line .ch {
+  color: #3a4a66;
+}
+.pg-line .ch.right,
+.pg-line .ch.wrong {
+  color: #000;
+}
+.pg-line .ch.wrong {
+  background: var(--coral);
+}
+.pg-line .ch.current {
+  background: var(--acc);
+  text-decoration: underline 3px;
+}
+
+.pg-stats {
+  flex: 1 1 280px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pg-stat {
+  border: 3px solid #000;
+  padding: 8px 12px;
+  color: #000;
+  box-shadow: 4px 4px 0 #000;
+  background: #ffffff;
+}
+.pg-stat.wpm {
+  background: var(--acc);
+}
+.pg-stat.acc {
+  background: var(--lime);
+}
+.pg-stat .lbl {
+  font-size: 10px;
+}
+.pg-stat .mono {
+  margin: 0;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+}
+.pg-stat.acc .mono {
+  font-size: 26px;
+}
+.pg-stat.prog .mono {
+  font-size: 22px;
+}
+
+.pg-done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 3px solid #000;
+  background: var(--lime);
+  color: #000;
+  align-self: flex-start;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.pg-field {
+  width: 100%;
+  min-height: 60px;
+  border: 3px solid #000;
+  border-radius: 0;
+  padding: 0 18px;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: #000;
+  background: #ffffff;
+  box-shadow: 5px 5px 0 #000;
+}
+
+.pg-field:focus {
+  outline: none;
+  background: #fff1c7;
+}
+
+.pg-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 28px;
+}
+
+.pg-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pg-slider-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.pg-slider-head .mono {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rng {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+}
+.rng::-webkit-slider-runnable-track {
+  height: 4px;
+  background: currentColor;
+}
+.rng::-moz-range-track {
+  height: 4px;
+  background: currentColor;
+}
+.rng::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--coral);
+  border: 3px solid #000;
+}
+.rng::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--coral);
+  border: 3px solid #000;
+}
+
+/* PlaygroundMobile's pad chip */
+.padchip {
+  appearance: none;
+  flex: none;
+  margin: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 6px;
+  border: 2.5px solid #000;
+  border-radius: 0;
+  background: #fffdf5;
+  color: #000;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #000;
+  transition:
+    transform 70ms ease,
+    box-shadow 70ms ease;
+}
+.padchip:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 #000;
+}
+.padchip-sw {
+  width: 26px;
+  height: 26px;
+  border: 2px solid #000;
+}
+
+/* Loading, not found, nothing to play */
+.pg-note {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 40px 28px;
+  max-width: 720px;
+}
+.pg-note-h {
+  margin: 0;
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+.pg-note-body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 500;
+}
+
+@media (max-width: 767px) {
+  .pg .desk-only {
+    display: none;
+  }
+  .pg .phone-only {
+    display: revert;
+  }
+  .pg .kc.phone-only {
+    display: inline-flex;
+  }
+
+  .pg-head {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .pg-h1 {
+    flex: 1;
+    font-size: 22px;
+    line-height: 22px;
+  }
+  .pg-controls {
+    gap: 6px;
+  }
+  .pg-modes {
+    gap: 6px;
+  }
+
+  .pg-ambient-row.phone-only {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 0;
+  }
+  .pg-ambient-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pg-ambient-grid .kc {
+    padding: 0;
+  }
+
+  .pg-main {
+    gap: 10px;
+    padding: 24px 10px 16px;
+    justify-content: flex-start;
+  }
+  .pg-board-scroll {
+    padding: 0 6px 6px 0;
+  }
+  .pg-pad {
+    box-shadow: 6px 6px 0 #000;
+    padding: 12px 6px 6px;
+  }
+  .pg-pad .stage-stitch {
+    inset: 2px;
+    border-width: 1.5px;
+  }
+  .pg-under.phone-only {
+    width: 100%;
+    max-width: 368px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .pg-under-name {
+    min-width: 0;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pg-typing {
+    gap: 12px;
+    padding: 24px 6px 0;
+  }
+  /* Mobile: the numbers above the line. */
+  .pg-test {
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
+  .pg-line {
+    flex: none;
+    font-size: 17px;
+    line-height: 26px;
+    padding: 10px 12px;
+    box-shadow: 4px 4px 0 #000;
+  }
+  .pg-stats {
+    flex: none;
+    gap: 10px;
+  }
+  .pg-stat .mono,
+  .pg-stat.acc .mono {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .pg-stat.prog .mono {
+    font-size: 20px;
+  }
+  .pg-done {
+    align-self: stretch;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .pg-field {
+    min-height: 52px;
+    font-size: 17px;
+    padding: 0 14px;
+    box-shadow: 4px 4px 0 #000;
+  }
+  .pg-sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .pg-slider {
+    gap: 2px;
+  }
+  .pg-slider-head .mono {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg,
+  .padchip {
+    transition: none;
+  }
+}
