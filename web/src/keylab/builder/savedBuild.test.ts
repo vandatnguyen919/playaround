@@ -12,6 +12,7 @@ import {
   modNames,
   nameError,
   partsPatch,
+  recipeQueryOf,
   shortSpec,
   switchType,
   whenLabel,
@@ -120,4 +121,30 @@ test('a name is checked with the API rules before it is sent', () => {
   assert.equal(nameError('  '), 'Give the build a name.')
   assert.equal(nameError('x'.repeat(61)), 'Keep the name to 60 characters.')
   assert.equal(nameError(' Night Thock '), null)
+})
+
+test('a saved build asks BLD-10 for exactly its parts', () => {
+  assert.deepEqual(recipeQueryOf(NIGHT_THOCK), {
+    switch: 'milk-yellow',
+    variant: 'stock',
+    mod: ['lube:light', 'case-foam', 'stabs'],
+    keycap_set: 'navy-sun',
+    case_material: 'alu',
+    plate: 'brass',
+    mount: 'gasket',
+  })
+})
+
+test('a build with only a switch asks for the switch alone; one with no switch asks nothing', () => {
+  const bare = { ...NIGHT_THOCK, mods: [], keycaps: undefined, case: undefined } as Build
+  assert.deepEqual(recipeQueryOf(bare), {
+    switch: 'milk-yellow',
+    variant: 'stock',
+    mod: [],
+    keycap_set: undefined,
+    case_material: undefined,
+    plate: undefined,
+    mount: undefined,
+  })
+  assert.equal(recipeQueryOf({ ...NIGHT_THOCK, switch: undefined } as unknown as Build), null)
 })

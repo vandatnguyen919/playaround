@@ -1,0 +1,112 @@
+/* The shared build page (US-09): the switch page's hero, BuildCard on the right. */
+.sb {
+  border-bottom: 3px solid #000;
+}
+
+.sb-in {
+  padding-top: 40px;
+  padding-bottom: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 48px;
+}
+
+.sb-intro {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.sb-tag {
+  background: var(--sky);
+}
+
+.sb-h1 {
+  margin: 0;
+  font-size: 64px;
+  line-height: 60px;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+.sb-lede {
+  max-width: 460px;
+}
+
+.sb-sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sb-word {
+  font-size: 12px;
+  line-height: 16px;
+  padding: 2px 8px;
+  background: var(--lime);
+}
+
+.sb-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sb-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sb-card {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sb .bc {
+  max-width: 580px;
+}
+
+.sb-card.phone {
+  display: none;
+}
+
+.sb .bc-stage.playable {
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .sb-in {
+    padding-top: 18px;
+    padding-bottom: 32px;
+    gap: 20px;
+  }
+
+  .sb-intro {
+    flex-basis: 100%;
+    gap: 14px;
+  }
+
+  .sb-h1 {
+    font-size: 40px;
+    line-height: 38px;
+  }
+
+  .sb-card.desk {
+    display: none;
+  }
+
+  .sb-card.phone {
+    display: block;
+    width: 100%;
+  }
+
+  .sb .bc {
+    max-width: none;
+  }
+}

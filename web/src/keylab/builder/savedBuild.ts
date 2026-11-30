@@ -1,5 +1,5 @@
 import type { Build, BuildInput, Layout } from '../api/builds.ts'
-import type { KeycapSet, Mod } from '../api/parts.ts'
+import type { KeycapSet, Mod, RecipeQuery } from '../api/parts.ts'
 import type { CaseOptions } from './caseParts.ts'
 import type { BuildState } from './buildState.ts'
 import { levelLabel } from './mods.ts'
@@ -76,6 +76,27 @@ export function partsPatch(input: BuildInput): Record<string, unknown> {
     mods: input.mods ?? [],
     keycaps: input.keycaps ?? null,
     case: input.case ?? null,
+  }
+}
+
+/**
+ * A saved build's parts as BLD-10 parameters (US-09): the shared page and
+ * the playground hear exactly what was saved. `slug:level` for a level mod,
+ * `slug` for a toggle mod. Null when the build has no switch.
+ */
+export function recipeQueryOf(build: Build): RecipeQuery | null {
+  const slug = build.switch?.slug
+  if (!slug) {
+    return null
+  }
+  return {
+    switch: slug,
+    variant: build.switch?.variant,
+    mod: (build.mods ?? []).map((m) => (m.level ? `${m.slug}:${m.level}` : m.slug)),
+    keycap_set: build.keycaps?.set,
+    case_material: build.case?.material,
+    plate: build.case?.plate,
+    mount: build.case?.mount,
   }
 }
 

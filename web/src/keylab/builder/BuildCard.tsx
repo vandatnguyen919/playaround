@@ -1,24 +1,39 @@
+import { forwardRef } from 'react'
 import type { Build } from '../api/builds.ts'
-import Keyboard from './Keyboard.tsx'
+import Keyboard, { type KeyboardHandle } from './Keyboard.tsx'
 import { caseLook } from './caseParts.ts'
 import { keyColors, type Profile } from './keycaps.ts'
 import { caseLine, keycapsLine, layoutLabel, modNames, stemColor, switchName, switchType, type PartNames } from './savedBuild.ts'
+import './buildCard.css'
 
 // BuildCard.dc.html, summary variant: the build on its keyboard preview, its
-// name and layout, and the switch, mods, keycaps and case. The preview is
-// drawn, not played: the playground plays builds (US-14).
+// name and layout, and the switch, mods, keycaps and case. On My builds the
+// preview is drawn only; the shared build page (US-09) passes `onStroke`, so
+// its keys play the build's sound recipe.
 
 const silent = () => undefined
 
-export default function BuildCard({ build, names, keyboardWidth }: { build: Build; names: PartNames; keyboardWidth: number }) {
+type Props = {
+  build: Build
+  names: PartNames
+  keyboardWidth: number
+  /** Makes the preview playable: each key press and release calls it. */
+  onStroke?: (stroke: 'press' | 'release') => void
+  /** Also listen to the computer's keyboard (one card per page at most). */
+  typing?: boolean
+}
+
+const BuildCard = forwardRef<KeyboardHandle, Props>(function BuildCard({ build, names, keyboardWidth, onStroke, typing }, ref) {
   const set = names.keycapSets.find((s) => s.slug === build.keycaps?.set)
   const mods = modNames(build, names)
   return (
     <article className="bc" data-testid="build-card">
-      <div className="bc-stage" aria-hidden="true">
+      <div className={onStroke ? 'bc-stage playable' : 'bc-stage'} aria-hidden={onStroke ? undefined : true}>
         <Keyboard
+          ref={ref}
           width={keyboardWidth}
-          onStroke={silent}
+          onStroke={onStroke ?? silent}
+          typing={typing}
           colors={set ? keyColors(set.colors) : undefined}
           profile={build.keycaps?.profile as Profile | undefined}
           {...caseLook(build.case)}
@@ -46,4 +61,6 @@ export default function BuildCard({ build, names, keyboardWidth }: { build: Buil
       </dl>
     </article>
   )
-}
+})
+
+export default BuildCard

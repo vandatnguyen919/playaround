@@ -55,6 +55,43 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-09 Open and hear a shared build link (2026-11-30, branch `feat/us-09-shared-build`)
+
+Branched from `main` after PR #77. No keylab-api change: BLD-03's access rule (US-12) and BLD-10
+already serve it. Web: `/keylab/b/:id` (`site/SharedBuildPage.tsx`) in the public site frame,
+BuildCard with a playable preview (keys, the computer's keyboard and "Play a key" play the
+build's recipe), `recipeQueryOf` in `savedBuild.ts`; My builds shows "Copy link" and "Open
+the link" on a public build. Gateway: `SharedBuildPreview` serves `/keylab/b/{id}` with the
+title and Open Graph and Twitter tags of a public build (asked as a guest; anything else gets
+the plain page). Specs updated: api-design-v1.md (Caching row now says BLD-03 is `no-cache`,
+as US-12 decided; US-09 details), database-design.md and modulith-plan.md (the link follows the
+latest save; `share_links` not built).
+Verified: web unit tests (69, 2 new), `tsc`, lint, `vite build`, `check:api`; gateway tests
+54 of 54 (`SharedBuildPreviewTest` 7, and it fails when the public check is removed);
+`keylab-shared-build.spec.ts` against the local stack, through the gateway on :8181 for the
+tags; security headers on `/keylab/b/{id}` match the other pages. keylab-api tests not rerun
+(no change). All 28 KeyLab e2e twice: run 1 had the two `keylab-builds` tests fail right after
+the gateway and Vite restarted (both passed alone, 3 of 3); run 2 passed 27, and
+`keylab-mods` "phone layout follows ModsMobile" (no played stroke within 15 s; this change does
+not touch that page) passed alone, 3 of 3. Next action: if the ModsMobile miss comes back on a
+quiet machine, look at it as a flaky test of its own.
+Left:
+
+- **Done when item 3 unticked: the share image does not exist yet.** `og:image` and
+  `twitter:image` point at BLD-08 (`/v1/builds/{id}/share-image`), which US-11 builds, so a
+  preview shows the title and no picture until then. Next action: US-11 builds BLD-08 and ticks
+  this item.
+- **No design for the shared page.** Built from BuildCard (summary) in the site frame, with the
+  switch page's hero. Copy is mine: "Shared build", "Hear {name}", "Press any key on your
+  keyboard, or tap the keys on the board. Every key plays this build's switch, mods, keycaps and
+  case.", "Sound", "Play a key", "Build your own", "Build not found", "This build is private,
+  was deleted, or the link is wrong.", "This build has no switch to play.", and on My builds
+  "Copy link" (the Share card's button), "Open the link", "Link copied.", "Copy did not work.
+  Open the link and copy it from the address bar." Next action: Dan or the design adds a Shared
+  build screen.
+- **The link is the build id and follows the latest save.** Slugs, pinned versions and revoking
+  (`share_links`) wait for a story that needs them.
+
 ## US-12 Make a build private or delete it (2026-11-23, PR #73, stacked on PR #72)
 
 Committed on `feat/us-12-private-delete`, off `feat/us-08-save-builds` (PR #72). Backend in `builds`: `DeleteBuild` (BLD-05, soft delete with If-Match), the visibility
@@ -78,9 +115,8 @@ Left:
   the editor's in-place delete confirm. Copy is mine ("Public build", "Only you can see it.",
   "Delete {name}?", "Its link stops working at once, for everyone. This can't be undone.",
   "Keep it"). Next action: Dan or the design adds them to the two Builds screens.
-- **BLD-03 answers early.** US-09 owns the shared page; here only the access rule, `no-cache`
-  instead of the five-minute public cache, and `owner.username` `member` for non-owners. Next
-  action: US-09 adds the page and preview metadata, US-24 real usernames.
+- **`owner.username` is `member` for non-owners** on BLD-03 (US-09 built the page and link
+  preview on it). Next action: US-24 real usernames.
 - **Nightly purge of deleted builds (after 30 days, modulith-plan.md) not built.** Next action:
   a ticket of its own.
 - **Notion ticket (Notion not connected).** Next action: tick items 1 and 3, set PR to

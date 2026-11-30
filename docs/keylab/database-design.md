@@ -119,7 +119,7 @@ A saved build is split in two: the choices people search on become columns, and 
 }
 ```
 
-**Versions:** editing autosaves into `builds.draft`, overwritten in place, so slider drags never add rows. Pressing Save build writes a new immutable `build_versions` row and moves `current_version_id`. Share links and typing results point at a version, so a later edit never changes what someone already shared or tested.
+**Versions:** editing autosaves into `builds.draft`, overwritten in place, so slider drags never add rows. Pressing Save build writes a new immutable `build_versions` row and moves `current_version_id`. Share links and typing results point at a version, so a later edit never changes what someone already shared or tested. US-09's link is `/keylab/b/{build id}`, read through BLD-03, and follows the latest save, as a share link with a null `version_id` would; the `share_links` table (slugs, pinned versions, revoking) is not built until a story needs it.
 
 **Guests:** a person who is not signed in keeps their build in the browser (IndexedDB). On sign-up, the app uploads it as their first saved build.
 

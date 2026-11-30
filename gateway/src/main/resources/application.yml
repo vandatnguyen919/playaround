@@ -179,6 +179,9 @@ playground:
   # Where the built SPA is, ending in a slash. Example for a local run from
   # the repo root: SPA_LOCATION=file:web/dist/
   spa-location: ${SPA_LOCATION:classpath:/static/}
+  # keylab-api, which the gateway asks for a shared build's link preview
+  # (SharedBuildPreview). The same service as the bff-keylab route.
+  keylab-api-url: ${KEYLAB_API_URL:http://localhost:8183}
   session:
     # Ends a session after this long without a request (Keycloak's SSO
     # Session Idle default is also 30 minutes).

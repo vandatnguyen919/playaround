@@ -212,6 +212,48 @@ export default function BuildsPage() {
 }
 
 /**
+ * US-09: a public build's link, the page guests open and hear
+ * (/keylab/b/:id). "Copy link" is the Share card's button (BuildsDesktop);
+ * the rest of the card comes with US-11.
+ */
+function BuildLink({ id }: { id: string }) {
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
+  const path = `/keylab/b/${encodeURIComponent(id)}`
+
+  useEffect(() => {
+    if (!copied) return
+    const t = window.setTimeout(() => setCopied(null), 2500)
+    return () => window.clearTimeout(t)
+  }, [copied])
+
+  function copy() {
+    const url = new URL(path, window.location.origin).toString()
+    if (!navigator.clipboard) {
+      setCopied('no')
+      return
+    }
+    navigator.clipboard.writeText(url).then(
+      () => setCopied('yes'),
+      () => setCopied('no'),
+    )
+  }
+
+  return (
+    <div className="bld-link">
+      <button type="button" className="kc sm" onClick={copy} data-testid="copy-link">
+        Copy link
+      </button>
+      <Link className="bld-link-open" to={path} data-testid="build-link">
+        Open the link
+      </Link>
+      <span className="mono bld-public-note" role="status">
+        {copied === 'yes' ? 'Link copied.' : copied === 'no' ? 'Copy did not work. Open the link and copy it from the address bar.' : ''}
+      </span>
+    </div>
+  )
+}
+
+/**
  * US-12: the public switch and Delete build. Both send the build's tag
  * (If-Match); a stale one shows the reload prompt and changes nothing.
  * Delete asks first, in place, as the editor's delete does.
@@ -291,6 +333,7 @@ function BuildSettings({
           </span>
         </span>
       </div>
+      {isPublic && <BuildLink id={build.id} />}
 
       {confirming ? (
         <div className="bld-confirm" role="alertdialog" aria-labelledby="del-h" aria-describedby="del-b" data-testid="delete-confirm">
