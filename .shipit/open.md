@@ -10,9 +10,172 @@ ticked. Left:
   Done when item.
 - **AdminCatalog.png is stale:** its tab still reads "Mods · 6" (the `.dc.html` now says 7
   and lists the builder's mods). Next action: re-render the PNG with the next design export.
-- **Recipe inputs for US-05:** mod `sound_fx` holds AdminCatalog's slider steps (-3..+3), and
-  case parts hold CaseDesktop's multipliers. For a level mod the steps are for its first "on"
-  level; US-05 decides how heavy and spring levels scale them.
+
+## US-05 Toggle mods and hear before and after (2026-11-20, PR #64, stacked on PR #63)
+
+Built on top of `feat/kl2-1-parts-catalog` (PR #63), committed on `feat/us-05-mods-workshop`. BLD-10
+(`GET /v1/sound-recipe`) is computed in `catalog` as decision 0001 says: `domain/SoundRecipe`,
+`domain/PartSounds` port, `application/ComposeSoundRecipe`, `adapter/out/persistence/JdbcPartSounds`,
+`adapter/in/web/SoundRecipeController`. `/keylab/mods` is the Mods workshop (ModsDesktop,
+ModsMobile). Verified: all 147 keylab-api tests (new `SoundRecipeTest`, `SoundRecipeApiTest`),
+web unit tests (46), `tsc`, lint, `vite build`, `check:api`, all KeyLab e2e incl. the new
+`keylab-mods.spec.ts` (3 tests, three clean runs in a row) against the local stack, after
+restarting keylab-api from the new jar. Toggle back to a heard mix: 1 to 13 ms on the
+production build through the gateway (browser pane, 8 samples, real CSP); 16 to 93 ms on the
+Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
+
+- **Toggle test judges p75, not every sample:** on the dev server one sample now and then
+  passed 100 ms (128, 147 ms) from machine load while the rest sat near 20 ms; decision 0001
+  judges real users at p75. It also checks that no request goes out. Next action: Dan accepts
+  or asks for a production-build e2e (sign-in on :8181 does not work for the e2e users).
+- **Gateway rate limit (10/s, burst 20):** loading the page used to send about 19 requests, so
+  recipes are no longer all fetched up front: a card's Before and After are fetched when the
+  pointer or focus reaches it. A first tap on a phone card waits one round trip.
+
+- **Recipe rule is invented:** level scaling (heavy = twice light), the shelf, gain and reverb
+  formulas, the profile bases and the logistic meter (api-design-v1.md, BLD-10 details). They
+  sound plausible with the seed but nobody has listened to real takes. Next action: Dan listens
+  with a real switch and tunes the numbers in `SoundRecipe`.
+- **Spring swap makes no sound:** its seeded `sound_fx` is all zero, and "lighter" and
+  "heavier" go in opposite directions, which one set of steps scaled by level cannot express.
+  Before and After play the same, and the meter stays when it is toggled. Next action: Dan
+  decides whether mods get one `sound_fx` per level (a V6 migration and the ADM-07 editor).
+- **Variant is not tied to lube:** the page always asks for the stock takes and lube works
+  through its filters. Sending `variant=lubed` too would count lube twice. Next action: decide
+  with real lubed takes.
+- **CAT-07 gained `impact`** (the card's sticker); openapi, api-design and the e2e of
+  PartsCatalogApiTest updated.
+- **Copy not in the design:** "This switch could not be loaded." with "Pick a switch", "The mods
+  could not be loaded. Reload to try again.", "This sound could not be played.", "…" in the
+  meter before the first recipe. On a phone "Mods workshop" wraps to two lines beside Reset;
+  the design fits it on one. Not built: the sidebar "Current build" card (waits for
+  builds). The switch comes from `?switch=`, else the one from "Use in a build" (kept in
+  localStorage `keylab.build` with the mods), else the first recorded switch.
+- **Production:** the local library had no published switch with sound, so only test switches
+  were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
+  app.tickin.me and listen.
+
+## US-12 Make a build private or delete it (2026-11-23, PR #73, stacked on PR #72)
+
+Committed on `feat/us-12-private-delete`, off `feat/us-08-save-builds` (PR #72). Backend in `builds`: `DeleteBuild` (BLD-05, soft delete with If-Match), the visibility
+switch is BLD-04 from US-08, `SharedBuildController` (BLD-03: public for anyone, private for the
+owner, deleted 404), public events `BuildPublished` and `BuildWithdrawn` through the domain port
+`BuildNotices`. Web: My builds gets the Public build switch, Delete build with an in-place
+confirm, and Public/Private stickers on the tiles.
+Verified: BuildsApiTest (14, 3 new) and the full keylab-api suite (167 of 167, run with the local
+stack stopped: with it up the test JVM ran out of native memory); web unit tests (67), `tsc`,
+lint, `vite build`, `check:api`; `keylab-builds.spec.ts` (3 tests, 1 new) and all 27 KeyLab e2e
+(`keylab-sounds` failed once and passed on rerun; `keylab-shell` now uses `/me/builds` as its
+members-only example, since BLD-03 is open to guests).
+Left:
+
+- **Daily-driver pin not cleared yet (Done when item 2, unticked).** There are no profiles or
+  pins until US-24/US-26. `builds` publishes `BuildWithdrawn` (DELETED on every delete, PRIVATE
+  when a build goes private), tested. Next action: US-26 adds the `community` listener that clears
+  the pin, and its test ticks this item.
+- **No design for the switch, Delete build or the confirm.** BuildsDesktop/BuildsMobile do not
+  show them; built from the design's `.tg` switch, ProfileDesktop's Public/Private stickers and
+  the editor's in-place delete confirm. Copy is mine ("Public build", "Only you can see it.",
+  "Delete {name}?", "Its link stops working at once, for everyone. This can't be undone.",
+  "Keep it"). Next action: Dan or the design adds them to the two Builds screens.
+- **BLD-03 answers early.** US-09 owns the shared page; here only the access rule, `no-cache`
+  instead of the five-minute public cache, and `owner.username` `member` for non-owners. Next
+  action: US-09 adds the page and preview metadata, US-24 real usernames.
+- **Nightly purge of deleted builds (after 30 days, modulith-plan.md) not built.** Next action:
+  a ticket of its own.
+- **Notion ticket (Notion not connected).** Next action: tick items 1 and 3, set PR to
+  https://github.com/vandatnguyen919/playaround/pull/73, Status In review. Module, endpoints and screens unchanged.
+
+## US-08 Save and rename a build (2026-11-23, PR #72, stacked on PR #71)
+
+Committed on `feat/us-08-save-builds`, off `feat/us-07-case-plate` (PR #71).
+Backend in `builds` (ports and adapters): `V2__builds.sql` (builds, build_versions,
+build_version_mods), `SaveBuild` (BLD-02), `EditBuild` (BLD-04), `MyBuilds` (BLD-01),
+`BuildController`. `catalog` gained `CatalogApi.review(parts)`, so `builds` checks parts and
+stores `config.sound` without reaching into catalog. Web: Save build on the Keycaps studio,
+My builds (`/keylab/builds`), Recent builds on the Build page, Current build in the sidebar.
+Verified: BuildsApiTest (11) and BuildsArchitectureTest (6) with ModularityTests and
+CatalogArchitectureTest; full keylab-api suite 161 of 164 on the first run; the 3 misses were one Keycloak Testcontainer that timed out starting while the e2e ran, and that class passed alone (3 of 3); web unit tests (50), `tsc`, lint, `vite build`,
+`check:api`; new `keylab-builds.spec.ts` (2 tests) and all 26 KeyLab e2e against the local
+stack, with desktop and mobile screenshots of My builds.
+Specs that lost and were updated: BuildsDesktop/BuildsMobile `maxlength` 32 to 60 (the API's
+limit); database-design.md (slugs instead of cross-schema FK ids, mod level as text, row
+`version`); modulith-plan.md (`CatalogApi.review` instead of `soundOf`, what US-08 built);
+api-design-v1.md (BLD-01/02/04 details); openapi-v1.yaml (sort, ETag, errors, owner `me`).
+Left:
+
+- **Notion ticket (Notion not connected in the session).** Next action: in the ticket,
+  tick the three Done when items, set PR to https://github.com/vandatnguyen919/playaround/pull/72, Status In review. Module, endpoints
+  and screens are unchanged.
+- **Not built, waiting for their stories:** the Parts list (US-10), Share card (US-11),
+  "Type on it" (US-14), `BuildPublished`/`BuildWithdrawn` and `BuildsApi` (US-12, US-26).
+- **Owner shows as `me`.** The Keycloak username is the email, so it is never sent. Next
+  action: use the profile username once US-24 adds profiles.
+- **Layout is always 65% and the desk pad is not saved:** the builder draws only a 65% board
+  and the pad is per page. Next action: a layout picker story, and keep the pad in
+  `keylab.build` if a story asks for it.
+- **Save build only on the Keycaps studio,** where the design puts it. Saving again updates the
+  same build (new version); "New build" on My builds starts a fresh one.
+
+## US-07 Choose case, plate and mount (2026-11-22, PR #71, stacked on PR #70)
+
+Committed on `feat/us-07-case-plate`, off `feat/us-06-keycaps-studio` (PR #70). No backend
+change: CAT-08 and BLD-10's `case_material`, `plate` and `mount` already ship in `catalog`
+(KL2-1, US-05). `/keylab/case` is Case & plate (CaseDesktop, CaseMobile): `pages/CasePage.tsx`,
+`builder/caseParts.ts`; the preview `Keyboard` takes the case face and plate. The choice is
+kept in `keylab.build` as `case` (BuildParts.case: material, color, plate, mount), and the Mods
+workshop and Keycaps studio now send it with every recipe and draw it on their previews.
+Verified: web unit tests (59, new `caseParts.test.ts`), `tsc`, lint, `vite build`, `check:api`,
+new `keylab-case.spec.ts` (3 tests; it fails when `case_material` is left out of the recipe
+call) and all 24 KeyLab e2e against the local stack; after that run only `case.css` changed
+(one preview per width) and `keylab-case.spec.ts` was rerun. keylab-api tests not rerun.
+Left:
+
+- **Review.** Ticket ticked, PR set, In review. Next action: Dan reviews PR #71 after PR #70.
+- **Not from CAT-08, taken from the design by slug:** colour names (Navy blue, Coral …), each
+  material's sample strip, each plate's colour and each mount's drawing. A part editors add
+  later gets a plain fallback (the hex as its name, an aluminum strip, a top-mount drawing).
+  Next action: Dan decides whether CAT-08 should carry them (an API change) before US-40.
+- **Choices:** nothing saved starts on the design's aluminum, navy blue, brass and gasket, and
+  that is saved on the first visit; a saved part CAT-08 no longer offers falls back to it. A
+  colour pick changes the look only (no recipe, no key), as the design does. Not built: the
+  "Current build" sidebar card (no saved build until US-08).
+- **Copy not in the design:** "The case options could not be loaded. Reload to try again." and
+  "No case options yet.". Next action: Dan reviews.
+
+## US-06 Pick a keycap set and hear the shift (2026-11-22, PR #70, stacked on PR #64)
+
+Committed on `feat/us-06-keycaps-studio`, on top of `feat/us-05-mods-workshop` (PR #64). No backend
+change: CAT-05, CAT-06 and BLD-10's `keycap_set` already ship in `catalog` (KL2-1, US-05).
+`/keylab/keycaps` is the Keycaps studio (KeycapsDesktop, KeycapsMobile): `pages/KeycapsPage.tsx`,
+`builder/keycaps.ts`, the preview `Keyboard` takes a set's colours and profile. The set is kept
+in `keylab.build` (`keycapSet`), and the Mods workshop now sends it with every recipe.
+Verified: web unit tests (53, new `keycaps.test.ts`), `tsc`, lint, `vite build`, `check:api`,
+new `keylab-keycaps.spec.ts` (3 tests; it fails when `keycap_set` is left out of the recipe
+call) and all 21 KeyLab e2e against the local stack. keylab-api tests not rerun (no change).
+Left:
+
+- **Review.** Ticket ticked, PR set, In review. Next action: Dan reviews PR #70 after PR #64.
+- **The design and the data disagree on what a pick is:** the screens pick profile, material
+  and colourway on their own and add a custom painter; a keycap set (CAT-05, database design)
+  is one material, one profile and one colourway. So Colorways lists the sets, and a Profile or
+  Material pick chooses the first set with it (keeping the other choice when it can); profiles
+  and materials no set has are greyed out. MT3 is not drawn: the API has no MT3. Next action:
+  Dan decides whether the design changes, or sets get split into parts (an API change).
+- **Not built (no story or API yet):** the 3D views, orbit and spin, the custom painter,
+  legends, shine-through, artisans, Save build (US-08) and the "Current build" sidebar card.
+  The phone tabs are Profile, Material and Colors only.
+- **Copy not in the design:** each set's shift ("A touch deeper", "Like stock", "Brighter")
+  with a small scale and "BRIGHT · | = STOCK · DEEP" under the sets; the set's
+  "PBT · CHERRY" line; the hint is "Click any key to hear it." (the painter half dropped);
+  POM's card ("MUTED", "Dense and slick. A soft, muted sound."), shown only when a POM set is
+  published; "No keycap set in this profile yet." on a greyed tile; "The keycap sets could not
+  be loaded. Reload to try again."; "No keycap sets yet.". Next action: Dan reviews.
+- **Flaky-policy entry, 2026-11-22, all KeyLab e2e (local, dev server):**
+  `keylab-library.spec.ts` "a guest filters the public library" failed once after "Clear
+  filters" (no library card within 15 s); it passed alone and in a full rerun (21 of 21). This
+  change does not touch the library. Suspected cause: load from the run before it. Next
+  action: watch for a repeat.
 
 ## KL2-0 Prep: builds package plan and sound recipe decision (2026-11-20)
 
