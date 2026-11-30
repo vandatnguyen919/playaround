@@ -107,6 +107,9 @@ invalid one `domain/InvalidSoundMix.java`.
       ShareImages (BLD-08), the domain's ShareCard, ShareImage and the
       ShareCardPainter port, adapter/out/sharecard (Java2D, kept in memory,
       not stored), and PartsCatalog.names through CatalogApi.names.
+      US-10 added PartsLists (BLD-07) with the domain's PartsList and
+      PartsListView, and PartsListController; it is a use case, not a
+      query, because it needs the catalog's names.
       BuildsApi waits for US-26.)
       BuildsApi.java          public: isPublicBuildOf(owner, buildId), for
                               community's daily-driver check (US-26)
@@ -128,7 +131,7 @@ invalid one `domain/InvalidSoundMix.java`.
       application/            SaveBuild (BLD-02), EditBuild (BLD-04: rename, parts,
                               visibility), DeleteBuild (BLD-05), CopyBuild (BLD-06),
                               ImportGuestBuilds (BLD-09)
-      query/                  MyBuilds (BLD-01), BuildView (BLD-03), PartsList (BLD-07)
+      query/                  MyBuilds (BLD-01), BuildView (BLD-03)
       adapter/in/web/         BuildController (BLD-01..06, 09), PartsListController,
                               ShareImageController (BLD-08)
       adapter/out/persistence/  JdbcBuilds: schema "builds" (builds, build_versions,

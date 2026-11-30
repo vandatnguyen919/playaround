@@ -356,6 +356,84 @@
   background: var(--sky);
 }
 
+/* US-10: the Parts list under the build. */
+.bld-parts {
+  max-width: 460px;
+  border: var(--bw-thick) solid #000;
+  background: #ffffff;
+  color: #000;
+  box-shadow: 6px 6px 0 #000;
+}
+
+.bld-parts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: var(--bw-thick) solid #000;
+  background: var(--acc);
+}
+
+.bld-parts-h {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.bld-parts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bld-part {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: stretch;
+  border-bottom: 2px solid #000;
+}
+
+.bld-part-q {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  padding: 9px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border-right: 2px solid #000;
+  background: #fffdf5;
+}
+
+.bld-part-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+}
+
+.bld-part-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.bld-part-note {
+  font-size: 11px;
+  text-align: right;
+}
+
+.bld-parts-note,
+.bld-parts-shops {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* US-11: the Share card (BuildsDesktop's third column, BuildsMobile's sheet). */
 .bld-share {
   flex: 1 1 340px;
@@ -578,6 +656,48 @@
 
   .bld .bld-share.desk {
     display: none;
+  }
+
+  .bld-parts {
+    max-width: none;
+    box-shadow: 5px 5px 0 #000;
+  }
+
+  .bld-parts-h {
+    font-size: 18px;
+  }
+
+  .bld-part {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .bld-part-q {
+    padding: 9px 6px;
+  }
+
+  /* BuildsMobile: the build card, then Share card and Type on it, then the parts. */
+  .bld-summary > .phone {
+    order: 1;
+  }
+
+  .bld-summary > .bld-actions {
+    order: 2;
+  }
+
+  .bld-summary > .bld-parts {
+    order: 3;
+  }
+
+  .bld-part-text {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    padding: 8px 10px;
+  }
+
+  .bld-part-note {
+    text-align: left;
   }
 }
 

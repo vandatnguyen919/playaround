@@ -7,6 +7,7 @@ import BuildCard from '../builder/BuildCard.tsx'
 import { forgetSaved, loadBuild, saveBuild } from '../builder/buildState.ts'
 import { buildSpec, NAME_MAX, nameError, shortSpec, stemColor, tileColor } from '../builder/savedBuild.ts'
 import { usePartNames } from '../builder/usePartNames.ts'
+import PartsListCard from './PartsListCard.tsx'
 import './builds.css'
 
 // My builds (US-08): BuildsDesktop and BuildsMobile. Lists the member's
@@ -16,8 +17,8 @@ import './builds.css'
 // Delete build with a confirmation (BLD-05), both with If-Match. "Type on
 // it" (US-14, BuildsMobile) opens the build in the playground. The Share
 // card (US-11) shows the API's PNG (BLD-08) beside the build on desktop and
-// in a sheet on a phone, with Save image and Copy link. The parts list (US-10)
-// comes with its story.
+// in a sheet on a phone, with Save image and Copy link. The Parts list (US-10)
+// shows BLD-07 under the build, with Copy list.
 
 type Arrived = { saved?: string; select?: string } | null
 
@@ -216,6 +217,7 @@ export default function BuildsPage() {
             <div className="phone">
               <BuildCard build={selected} names={names} keyboardWidth={296} />
             </div>
+            <PartsListCard build={selected} />
           </section>
 
           <section aria-labelledby="share-h" className="bld-share desk" data-testid="share-card">

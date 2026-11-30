@@ -55,6 +55,31 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-10 Parts list for a build (2026-11-30, branch feat/us-10-parts-list, stacked on US-11)
+
+Branched from `feat/us-11-share-card`, since it reuses `CatalogApi.names`. keylab-api: BLD-07
+`GET /v1/builds/{id}/parts-list` in `builds` (`PartsLists`, domain `PartsList` and
+`PartsListView`, `PartsListController`), open to the same people as BLD-03. Web: the Parts list
+under the build on My builds (BuildsDesktop, BuildsMobile; `pages/PartsListCard.tsx`) with Copy
+list; on a phone the Share card and Type on it row now sits under the build card, as
+BuildsMobile has it. Specs updated: user-stories.md (ticked), openapi-v1.yaml (PartsList item
+gains `unit` and `note`, which the design shows; `part` is an enum; all fields required),
+api-design-v1.md (US-10 note), modulith-plan.md (PartsLists is a use case, not a query).
+Verified: PartsListTest (3), BuildsApiTest (1 new), BuildsArchitectureTest, ModularityTests;
+web unit tests (83), `tsc`, lint, `check:api`; new `keylab-parts-list.spec.ts` with
+`keylab-share-card`, `keylab-playground` and `keylab-builds` against the local stack; desktop and
+phone screenshots checked.
+Left:
+
+- **Copy not in the design:** "Prices and shops: coming soon" stands for the design's
+  "[RETAILER LINKS]"; "Not chosen yet" for a part the build has not picked; "Loading the
+  parts…", "The parts list could not be loaded. Reload to try again.", "Copy did not work.
+  Select the list and copy it."
+- **Key counts and stabilizers per layout are fixed in `PartsList`** (60% 61 keys, 65% 68, 75%
+  84, TKL 87, full 104). Next action: move them to the catalog's layouts when a layout picker
+  story adds that table.
+- **Review.** Next action: open the PR after US-11's, then update the Notion ticket.
+
 ## US-11 Share card image of a build (2026-11-30, branch feat/us-11-share-card)
 
 Branched from `main` after PR #79. keylab-api: BLD-08 `GET /v1/builds/{id}/share-image` in
