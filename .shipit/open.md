@@ -55,6 +55,37 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-14 Type on any build in the playground (2026-11-30, PR #79)
+
+Branched from `main` after PR #78. No keylab-api change: BLD-03 and BLD-10 serve it, and
+BLD-02/BLD-04 already stored `deskPad`. Web: `/keylab/playground` (`playground/PlaygroundPage.tsx`,
+PlaygroundDesktop and PlaygroundMobile) in its own frame; `?build={id}` plays a public or own
+build, no id plays the build on hand. The on-screen board, the computer's keyboard and the
+typing field all play the recipe; Free type and Typing test (WPM, accuracy, progress), ambient
+scenes, desk pad, volume and room. My builds has "Type on it". The builder's desk pad picks
+(Case, Keycaps, Mods) are now kept in `keylab.build` and sent on save (`useDeskPad`).
+`recipePlayer.playStroke` takes volume and reverb. Keys now play after a slider or button has
+focus (only text fields are skipped). Specs updated: user-stories.md (ticked), api-design-v1.md
+(playground note), modulith-plan.md, database-design.md (desk pad decision closed).
+Verified: web unit tests (80, 9 in `playground.test.ts`, deskPad tests), `tsc`, lint,
+`vite build`, `check:api`; new `keylab-playground.spec.ts` (3 tests) against the local stack,
+with desktop and mobile screenshots. All 31 KeyLab e2e passed in one run. keylab-api tests
+not rerun (no change).
+Left:
+
+- **Copy not in the design** is mine: "Loading build…", "Pick a switch first", "The playground
+  plays the build you are making. Pick a switch to start.", "Build not found", "This build is
+  private, was deleted, or the link is wrong.", "Loading the sound…", "This sound could not be
+  played.", "Type on it". Next action: Dan or the design reviews them.
+- **Volume and room are kept in the browser** (`keylab.playground`), not in the account. Next
+  action: US-27 moves volume to ACC-01's master volume.
+- **Typing results are not stored and the prompt is one fixed line.** `typing_prompts` and
+  `typing_results` wait for a story that needs them. Ambient scenes are synthesized noise, not
+  recordings.
+- **Guests can open the playground too:** BLD-03 decides who sees a build.
+- **Review.** Notion ticket: all three items ticked, PR set, In review. Next action: Dan reviews
+  PR #79.
+
 ## US-09 Open and hear a shared build link (2026-11-30, PR #78)
 
 Branched from `main` after PR #77. No keylab-api change: BLD-03's access rule (US-12) and BLD-10
@@ -146,12 +177,11 @@ Left:
   tick the three Done when items, set PR to https://github.com/vandatnguyen919/playaround/pull/72, Status In review. Module, endpoints
   and screens are unchanged.
 - **Not built, waiting for their stories:** the Parts list (US-10), Share card (US-11),
-  "Type on it" (US-14), `BuildPublished`/`BuildWithdrawn` and `BuildsApi` (US-12, US-26).
+  `BuildPublished`/`BuildWithdrawn` and `BuildsApi` (US-12, US-26).
 - **Owner shows as `me`.** The Keycloak username is the email, so it is never sent. Next
   action: use the profile username once US-24 adds profiles.
-- **Layout is always 65% and the desk pad is not saved:** the builder draws only a 65% board
-  and the pad is per page. Next action: a layout picker story, and keep the pad in
-  `keylab.build` if a story asks for it.
+- **Layout is always 65%:** the builder draws only a 65% board. Next action: a layout picker
+  story. (The desk pad is saved with the build since US-14.)
 - **Save build only on the Keycaps studio,** where the design puts it. Saving again updates the
   same build (new version); "New build" on My builds starts a fresh one.
 

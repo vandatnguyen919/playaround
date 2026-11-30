@@ -157,7 +157,7 @@ One Postgres instance with a read replica covers KeyLab well past launch; these 
 
 - [ ] Hosting: managed Postgres with built-in auth and storage (Supabase) or separate pieces (Neon or RDS, S3, an auth service)?
 - [ ] Do guests get server-side drafts, or stay in the browser until sign-up as proposed?
-- [ ] Should the chosen desk pad be saved with a build, or stay a per-device preference?
+- [x] Should the chosen desk pad be saved with a build, or stay a per-device preference? Saved with the build (US-14): the builder keeps it with the build on hand (`keylab.build` in the browser) and sends it on save, and the playground starts on it.
 - [ ] Keep behaviour events at all? If yes, pick the store (PostHog, ClickHouse or BigQuery) and a retention period.
 - [ ] Are comments on shared builds in scope? The current screens have likes and remixes only.
 

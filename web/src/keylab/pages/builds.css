@@ -286,6 +286,11 @@
   font-weight: 700;
 }
 
+.bld-type {
+  min-height: 56px;
+  align-self: flex-start;
+}
+
 .bld-link {
   display: flex;
   flex-wrap: wrap;

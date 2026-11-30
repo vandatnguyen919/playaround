@@ -5,6 +5,7 @@ import { loadBuild, saveBuild } from '../builder/buildState.ts'
 import { buildParts, caseLook, type SavedParts } from '../builder/caseParts.ts'
 import Keyboard, { type KeyboardHandle } from '../builder/Keyboard.tsx'
 import { PADS } from '../builder/pads.ts'
+import { useDeskPad } from '../builder/useDeskPad.ts'
 import { useBuildSwitch } from '../builder/useBuildSwitch.ts'
 import {
   applied,
@@ -73,7 +74,7 @@ export default function ModsPage() {
   // The build's keycap set (US-06) is part of every mix heard here.
   const [parts] = useState(() => buildParts(loadBuild()))
   const [look] = useState(() => caseLook(loadBuild().case))
-  const [pad, setPad] = useState(0)
+  const [pad, setPad] = useDeskPad()
   const [padOpen, setPadOpen] = useState(false)
   const [playError, setPlayError] = useState<string | null>(null)
   const [preview, setPreview] = useState<SoundRecipe | null>(null)

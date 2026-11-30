@@ -183,9 +183,9 @@ As a member, I want to type on any build in the playground.
 
 **Done when**
 
-- [ ] Playground loads any public or own build by id
-- [ ] Physical keyboard and on-screen taps both play the recipe
-- [ ] Desk pad and volume settings respected
+- [x] Playground loads any public or own build by id
+- [x] Physical keyboard and on-screen taps both play the recipe
+- [x] Desk pad and volume settings respected
 
 ### US-12 · Make a build private or delete it
 

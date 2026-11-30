@@ -14,7 +14,8 @@ export type BuildCase = { material?: string; color?: string; plate?: string; mou
 /** The saved build this one is, with the version its next change names in If-Match and its sidebar line. */
 export type SavedRef = { id: string; name: string; version: number; spec: string }
 
-export type BuildState = { switch?: string; mods?: ModLevels; keycapSet?: string; case?: BuildCase; saved?: SavedRef }
+/** `deskPad` is a PADS id (US-14): the pad picked on the builder pages, saved with the build. */
+export type BuildState = { switch?: string; mods?: ModLevels; keycapSet?: string; case?: BuildCase; deskPad?: string; saved?: SavedRef }
 
 /** Fired on window when the build changes, so the sidebar's current build follows. */
 export const BUILD_EVENT = 'keylab-build'
@@ -40,6 +41,7 @@ export function loadBuild(): BuildState {
       mods,
       keycapSet: typeof held.keycapSet === 'string' ? held.keycapSet : undefined,
       case: caseOf(held.case),
+      deskPad: typeof held.deskPad === 'string' ? held.deskPad : undefined,
       saved: savedOf(held.saved),
     }
   } catch {

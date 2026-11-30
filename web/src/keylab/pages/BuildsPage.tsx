@@ -13,9 +13,9 @@ import './builds.css'
 // public and private builds (BLD-01) and renames the picked one (BLD-04 with
 // If-Match). A stale tag means the build changed elsewhere: the page asks to
 // reload instead of overwriting it. US-12 adds the public switch (BLD-04) and
-// Delete build with a confirmation (BLD-05), both with If-Match. The parts
-// list (US-10), share card (US-11) and "Type on it" (US-14) come with their
-// stories.
+// Delete build with a confirmation (BLD-05), both with If-Match. "Type on
+// it" (US-14, BuildsMobile) opens the build in the playground. The parts
+// list (US-10) and share card (US-11) come with their stories.
 
 type Arrived = { saved?: string; select?: string } | null
 
@@ -198,6 +198,9 @@ export default function BuildsPage() {
               onDeleted={deleted}
               onReload={load}
             />
+            <Link className="kc coral bld-type" to={`/keylab/playground?build=${encodeURIComponent(selected.id)}`} data-testid="type-on-it">
+              Type on it
+            </Link>
             <div className="desk">
               <BuildCard build={selected} names={names} keyboardWidth={406} />
             </div>
