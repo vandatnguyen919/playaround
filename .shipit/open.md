@@ -55,7 +55,7 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
-## US-09 Open and hear a shared build link (2026-11-30, branch `feat/us-09-shared-build`)
+## US-09 Open and hear a shared build link (2026-11-30, PR #78)
 
 Branched from `main` after PR #77. No keylab-api change: BLD-03's access rule (US-12) and BLD-10
 already serve it. Web: `/keylab/b/:id` (`site/SharedBuildPage.tsx`) in the public site frame,
@@ -89,6 +89,8 @@ Left:
   "Copy link" (the Share card's button), "Open the link", "Link copied.", "Copy did not work.
   Open the link and copy it from the address bar." Next action: Dan or the design adds a Shared
   build screen.
+- **Review.** Notion ticket: items 1 and 2 ticked, PR set, In review. Next action: Dan reviews
+  PR #78.
 - **The link is the build id and follows the latest save.** Slugs, pinned versions and revoking
   (`share_links`) wait for a story that needs them.
 
