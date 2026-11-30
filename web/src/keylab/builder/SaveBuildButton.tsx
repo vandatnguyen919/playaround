@@ -5,6 +5,7 @@ import { listMods } from '../api/parts.ts'
 import { SIGN_IN_URL, toApiProblem } from '../api/problem.ts'
 import { useHealth } from '../api/useHealth.ts'
 import { loadBuild, saveBuild } from './buildState.ts'
+import { keepGuestBuild } from './guestBuilds.ts'
 import { buildInput, defaultName, NO_NAMES, partsPatch, shortSpec } from './savedBuild.ts'
 import './savedBuilds.css'
 
@@ -13,7 +14,8 @@ import './savedBuilds.css'
 // a retry after a failed call reuses, so a double click or a flaky network
 // never saves two. Once saved, the button saves new parts to that same build
 // (BLD-04, If-Match); "New build" on My builds starts another one. Then it
-// opens My builds, where the build can be renamed.
+// opens My builds, where the build can be renamed. A guest's build is kept in
+// this browser and saved to the account after sign-in (US-13, GuestImport).
 
 export function BookmarkIcon() {
   return (
@@ -32,13 +34,39 @@ export default function SaveBuildButton({ switchName, className = '' }: { switch
   const signedIn = health.state === 'ok' && health.health.authenticated
 
   if (health.state === 'ok' && !signedIn) {
-    // Guests sign in first; the build waits in this browser.
+    // US-13: a guest's build is kept in this browser (up to 3), then they sign
+    // in; the app saves the kept builds to the account afterwards.
+    async function keepAndSignIn() {
+      if (saving) return
+      setSaving(true)
+      setError(null)
+      try {
+        const state = loadBuild()
+        const input = state.switch ? buildInput(state, await listMods(), defaultName(switchName)) : null
+        if (!input) {
+          setError('Pick a switch first.')
+          return
+        }
+        keepGuestBuild(input)
+        window.location.assign(SIGN_IN_URL)
+      } catch (failure) {
+        setError(toApiProblem(failure).userMessage)
+      } finally {
+        setSaving(false)
+      }
+    }
     return (
       <div className={`save-build ${className}`}>
-        <a className="kc primary" href={SIGN_IN_URL}>
+        <button type="button" className="kc primary" aria-disabled={saving} onClick={keepAndSignIn} data-testid="save-build">
           <BookmarkIcon />
-          Save build
-        </a>
+          {saving ? 'Saving…' : 'Save build'}
+        </button>
+        <p className="save-build-note">Sign in to keep it. It waits in this browser until you do.</p>
+        {error && (
+          <p className="save-build-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     )
   }

@@ -55,6 +55,29 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-13 Keep a guest build after sign-up (2026-11-30, branch feat/us-13-guest-import, stacked on US-10)
+
+keylab-api: BLD-09 `POST /v1/me/builds/imports` in `builds` (`ImportGuestBuilds`, on
+`BuildController`), with an Idempotency-Key. Up to 3 builds, each checked as BLD-02 checks one,
+saved all or none (a 422 names fields as `/builds/{i}/...`), all private. Web: for a guest, Save
+build keeps the build in local storage (`builder/guestBuilds.ts`, up to 3, the same parts
+replacing the earlier copy) and opens sign-in; `useGuestImport` in the app shell sends them on the
+first KeyLab page signed in, clears the copies only after a 201, and opens My builds on the last
+one. Specs updated: user-stories.md (ticked), database-design.md (local storage, not IndexedDB;
+the guest drafts question answered: in the browser), api-design-v1.md (US-13 note).
+Verified: BuildsApiTest (2 new), builds tests, ModularityTests; web unit tests (86, 3 new),
+`tsc`, lint, `check:api`; new `keylab-guest-import.spec.ts` (import and a failed import) with
+`keylab-builds` against the local stack.
+Left:
+
+- **Sign-in lands on `/`, not back in KeyLab** (gateway behaviour since US-08), so the import runs
+  when the member next opens KeyLab. Next action: let the gateway return to the page that sent
+  the member to sign in.
+- **MktAuth's "Your build is waiting" panel is not built:** sign-in is the shared Keycloak page,
+  not a KeyLab screen. Copy not in the design: "Sign in to keep it. It waits in this browser
+  until you do."
+- **ADM-12's "Guest builds" setting** (turning guest builds off) waits for US-43.
+
 ## US-10 Parts list for a build (2026-11-30, branch feat/us-10-parts-list, stacked on US-11)
 
 Branched from `feat/us-11-share-card`, since it reuses `CatalogApi.names`. keylab-api: BLD-07

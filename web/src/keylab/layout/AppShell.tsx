@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { useHealth } from '../api/useHealth.ts'
 import { SIGN_IN_URL } from '../api/problem.ts'
 import { CurrentBuild } from '../builder/RecentBuilds.tsx'
+import { useGuestImport } from '../builder/useGuestImport.ts'
 import {
   BuildIcon,
   BuildsIcon,
@@ -65,6 +66,7 @@ export default function AppShell() {
   const [theme, setTheme] = useState<Theme>(storedTheme)
   const health = useHealth()
   const signedIn = health.state === 'ok' && health.health.authenticated
+  useGuestImport(signedIn)
 
   useEffect(() => {
     document.title = 'KeyLab'

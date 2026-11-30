@@ -1,13 +1,19 @@
 package app.keylab.builds.adapter.in.web;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import app.keylab.builds.adapter.in.web.BuildJson.BuildView;
 import app.keylab.builds.application.DeleteBuild;
 import app.keylab.builds.application.EditBuild;
+import app.keylab.builds.application.BuildInput;
+import app.keylab.builds.application.ImportGuestBuilds;
 import app.keylab.builds.application.SaveBuild;
 import app.keylab.builds.domain.BuildNotFound;
+import app.keylab.builds.domain.InvalidBuild;
+import app.keylab.builds.domain.Violation;
 import app.keylab.builds.query.BuildRow;
 import app.keylab.builds.query.MyBuilds;
 import app.keylab.shared.UserId;
@@ -46,6 +52,7 @@ import tools.jackson.databind.json.JsonMapper;
  * US-08: BLD-01 lists my builds, BLD-02 saves one (Idempotency-Key, starts
  * private), BLD-04 renames it or changes its parts or visibility (JSON Merge
  * Patch with If-Match; US-12 visibility), BLD-05 deletes it (If-Match).
+ * BLD-09 (US-13) saves the builds a guest kept in the browser.
  * Members only; someone else's build is 404.
  */
 @RestController
@@ -58,15 +65,17 @@ class BuildController {
     private final SaveBuild saveBuild;
     private final EditBuild editBuild;
     private final DeleteBuild deleteBuild;
+    private final ImportGuestBuilds importGuestBuilds;
     private final MyBuilds myBuilds;
     private final IdempotencyKeys idempotencyKeys;
     private final JsonMapper json;
 
-    BuildController(SaveBuild saveBuild, EditBuild editBuild, DeleteBuild deleteBuild, MyBuilds myBuilds,
-            IdempotencyKeys idempotencyKeys, JsonMapper json) {
+    BuildController(SaveBuild saveBuild, EditBuild editBuild, DeleteBuild deleteBuild,
+            ImportGuestBuilds importGuestBuilds, MyBuilds myBuilds, IdempotencyKeys idempotencyKeys, JsonMapper json) {
         this.saveBuild = saveBuild;
         this.editBuild = editBuild;
         this.deleteBuild = deleteBuild;
+        this.importGuestBuilds = importGuestBuilds;
         this.myBuilds = myBuilds;
         this.idempotencyKeys = idempotencyKeys;
         this.json = json;
@@ -114,6 +123,53 @@ class BuildController {
         UUID id = UUID.fromString(result.location().substring(result.location().lastIndexOf('/') + 1));
         myBuilds.get(owner, id).ifPresent((row) -> response.eTag(ETags.of(row.version())));
         return response.body(result.body());
+    }
+
+    /**
+     * BLD-09: up to three builds a guest kept in the browser, saved private,
+     * all or none. A replay of the same Idempotency-Key within 24 h answers as
+     * the first request did, so a retried import never saves twice.
+     */
+    @PostMapping(path = "/v1/me/builds/imports", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<String> importGuestBuilds(@RequestBody JsonNode body,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID owner = owner(jwt);
+        Stored result = idempotencyKeys.execute("builds-import:" + owner, idempotencyKey,
+                IdempotencyKeys.hash(json.writeValueAsString(body)), () -> {
+                    List<UUID> created = importGuestBuilds.importAll(owner, guestBuilds(body));
+                    List<BuildView> views = created.stream().map((id) -> BuildJson.view(row(owner, id))).toList();
+                    return new Stored(201, "/v1/me/builds", json.writeValueAsString(views));
+                });
+        return ResponseEntity.status(result.status())
+            .cacheControl(PRIVATE)
+            .contentType(MediaType.APPLICATION_JSON)
+            .location(URI.create(result.location()))
+            .body(result.body());
+    }
+
+    /** {@code builds} as a list of BuildInput; a wrong JSON type is named {@code /builds/{i}/...}. */
+    private static List<BuildInput> guestBuilds(JsonNode body) {
+        JsonNode list = body == null ? null : body.get("builds");
+        if (list == null || !list.isArray()) {
+            throw new InvalidBuild(List.of(new Violation("/builds", "invalid_type", "Send the builds as a list.")));
+        }
+        List<BuildInput> inputs = new ArrayList<>();
+        List<Violation> wrong = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            try {
+                inputs.add(BuildJson.read(list.get(i)));
+            }
+            catch (InvalidBuild invalid) {
+                String prefix = "/builds/" + i;
+                invalid.violations().forEach((v) -> wrong.add(new Violation(prefix + v.pointer(), v.code(),
+                        v.message())));
+            }
+        }
+        if (!wrong.isEmpty()) {
+            throw new InvalidBuild(wrong);
+        }
+        return inputs;
     }
 
     /** BLD-04: rename, change parts or visibility. If-Match is required; a stale tag is 412. */

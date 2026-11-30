@@ -196,6 +196,8 @@ The share card (US-11): BLD-08 draws BuildCard's share variant (296 by 385, as a
 
 The playground (US-14): `/keylab/playground?build={id}` reads BLD-03 and plays BLD-10 with the build's parts, the same query as the shared page; a private, deleted or unknown build shows "Build not found". Without `build` it plays the build on hand in the builder. It is open to guests, since BLD-03 decides who sees a build. The build's `deskPad` (already in BLD-02 and BLD-04) is now sent by the builder, so the playground starts on the saved pad. Volume and room are kept in the browser until ACC-01's master volume (US-27) exists; the ambient scenes and the typing test run in the browser, and no typing result is stored yet (`typing_results` waits for a story that needs it).
 
+Guest builds (US-13): Save build, for a guest, keeps the build in the browser (up to 3, the same parts again replacing the earlier copy) and opens sign-in. The next time the web app loads signed in, it sends them all to BLD-09 with one Idempotency-Key per list, so a retry saves nothing new. BLD-09 checks each build as BLD-02 does and saves all of them or none: a 422 names each field as `/builds/{i}/...`, and the browser keeps its copies. Every imported build starts private, whatever was sent. More than 3 is 422 `too_many`.
+
 The build body that BLD-02 accepts and BLD-03 returns:
 
 ```json

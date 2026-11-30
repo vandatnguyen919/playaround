@@ -37,7 +37,7 @@ Each screen in the design reads or writes one of these kinds of data. Volume is 
 
 ![storage map · where each kind of KeyLab data lives](diagrams/storage-map.png)
 
-> Diagram, in words: Web app (sound synthesis, 3D view, guest builds in IndexedDB) → HTTPS → API (auth, validation, access rules) → PostgreSQL (users, catalog, builds, versions, shares, likes, typing results) and Redis (sessions, rate limits, like counters, leaderboards). The API writes images to object storage (sound samples, thumbnails, share cards, catalog JSON), served through a CDN. Behaviour events go to an optional analytics store.
+> Diagram, in words: Web app (sound synthesis, 3D view, guest builds in local storage) → HTTPS → API (auth, validation, access rules) → PostgreSQL (users, catalog, builds, versions, shares, likes, typing results) and Redis (sessions, rate limits, like counters, leaderboards). The API writes images to object storage (sound samples, thumbnails, share cards, catalog JSON), served through a CDN. Behaviour events go to an optional analytics store.
 
 The browser talks to the API for anything saved, and to the CDN for read-only files. Only the API reaches Postgres and Redis. A publish job copies the catalog from Postgres to object storage as versioned JSON.
 
@@ -121,7 +121,7 @@ A saved build is split in two: the choices people search on become columns, and 
 
 **Versions:** editing autosaves into `builds.draft`, overwritten in place, so slider drags never add rows. Pressing Save build writes a new immutable `build_versions` row and moves `current_version_id`. Share links and typing results point at a version, so a later edit never changes what someone already shared or tested. US-11's share card is drawn on its first request and kept in the API's memory until the build changes, not yet in object storage; it moves there when one API instance is not enough. US-09's link is `/keylab/b/{build id}`, read through BLD-03, and follows the latest save, as a share link with a null `version_id` would; the `share_links` table (slugs, pinned versions, revoking) is not built until a story needs it.
 
-**Guests:** a person who is not signed in keeps their build in the browser (IndexedDB). On sign-up, the app uploads it as their first saved build.
+**Guests:** a person who is not signed in keeps up to 3 builds in the browser (local storage, `keylab.guestBuilds`, with the import's Idempotency-Key). After the first sign-in, the app sends them to BLD-09, which saves all of them as private builds or none, and only then clears the browser's copies (US-13).
 
 ## Indexes, rules and scale
 
@@ -156,7 +156,7 @@ One Postgres instance with a read replica covers KeyLab well past launch; these 
 ## Open decisions
 
 - [ ] Hosting: managed Postgres with built-in auth and storage (Supabase) or separate pieces (Neon or RDS, S3, an auth service)?
-- [ ] Do guests get server-side drafts, or stay in the browser until sign-up as proposed?
+- [x] Do guests get server-side drafts, or stay in the browser until sign-up as proposed? In the browser (US-13).
 - [x] Should the chosen desk pad be saved with a build, or stay a per-device preference? Saved with the build (US-14): the builder keeps it with the build on hand (`keylab.build` in the browser) and sends it on save, and the playground starts on it.
 - [ ] Keep behaviour events at all? If yes, pick the store (PostHog, ClickHouse or BigQuery) and a retention period.
 - [ ] Are comments on shared builds in scope? The current screens have likes and remixes only.

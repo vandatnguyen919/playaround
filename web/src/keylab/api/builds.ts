@@ -61,6 +61,17 @@ export function partsListText(items: PartsListItem[]): string {
   return items.map((i) => `${quantityLabel(i)} ${i.name}${i.note ? ` (${i.note})` : ''}`).join('\n')
 }
 
+/**
+ * BLD-09 (US-13): saves the builds a guest kept in this browser, all private,
+ * all or none. A 422 names each field as /builds/{i}/...
+ */
+export async function importGuestBuilds(builds: BuildInput[], idempotencyKey: string): Promise<Build[]> {
+  const response = await keylab.post<Build[]>('/me/builds/imports', { builds }, {
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+  })
+  return response.data
+}
+
 /** BLD-02. Starts private. 422 names each part that is not offered any more. */
 export async function createBuild(body: BuildInput, idempotencyKey: string): Promise<Build> {
   const response = await keylab.post<Build>('/builds', body, {
