@@ -55,7 +55,7 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
-## US-14 Type on any build in the playground (2026-11-30, branch feat/us-14-playground)
+## US-14 Type on any build in the playground (2026-11-30, PR #79)
 
 Branched from `main` after PR #78. No keylab-api change: BLD-03 and BLD-10 serve it, and
 BLD-02/BLD-04 already stored `deskPad`. Web: `/keylab/playground` (`playground/PlaygroundPage.tsx`,
@@ -83,7 +83,8 @@ Left:
   `typing_results` wait for a story that needs them. Ambient scenes are synthesized noise, not
   recordings.
 - **Guests can open the playground too:** BLD-03 decides who sees a build.
-- **Review.** Next action: open the PR, then update the Notion ticket.
+- **Review.** Notion ticket: all three items ticked, PR set, In review. Next action: Dan reviews
+  PR #79.
 
 ## US-09 Open and hear a shared build link (2026-11-30, PR #78)
 
