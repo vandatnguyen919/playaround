@@ -169,8 +169,8 @@ As a visitor, I want to open a shared build link and hear it without signing up.
 
 **Done when**
 
-- [ ] Public build opens for guests; a private one returns 404 to others
-- [ ] Keyboard preview plays the build's sound recipe
+- [x] Public build opens for guests; a private one returns 404 to others
+- [x] Keyboard preview plays the build's sound recipe
 - [ ] Link preview metadata uses the share image
 
 ### US-14 · Type on any build in the playground

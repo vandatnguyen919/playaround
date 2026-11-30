@@ -15,6 +15,7 @@ import SiteFrame, { SitePlaceholder } from './site/SiteFrame.tsx'
 import LibraryPage from './site/LibraryPage.tsx'
 import SwitchPage from './site/SwitchPage.tsx'
 import LandingPage from './site/LandingPage.tsx'
+import SharedBuildPage from './site/SharedBuildPage.tsx'
 
 // The KeyLab app, under /keylab. The gateway serves index.html for /keylab/**
 // (SpaConfig), and main.tsx loads this chunk for those paths only.
@@ -48,6 +49,8 @@ const router = createBrowserRouter([
       { path: 'home', element: <LandingPage /> },
       { path: 'library', element: <LibraryPage /> },
       { path: 'library/:slug', element: <SwitchPage /> },
+      // A build's link (US-09), open to guests.
+      { path: 'b/:id', element: <SharedBuildPage /> },
       { path: 'pages/:page', element: <SitePlaceholder /> },
     ],
   },

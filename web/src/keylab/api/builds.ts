@@ -16,6 +16,15 @@ export async function listMyBuilds(query: { page_size?: number; page_token?: str
   return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
 }
 
+/**
+ * BLD-03, a build's link (US-09): public builds for anyone, private ones for
+ * their owner. Rejects with 404 build_not_found for someone else's private
+ * build, an unknown id or a deleted build.
+ */
+export function getBuild(id: string): Promise<Build> {
+  return get('/builds/{id}', { path: { id } })
+}
+
 /** BLD-02. Starts private. 422 names each part that is not offered any more. */
 export async function createBuild(body: BuildInput, idempotencyKey: string): Promise<Build> {
   const response = await keylab.post<Build>('/builds', body, {
