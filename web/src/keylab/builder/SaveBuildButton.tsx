@@ -42,7 +42,7 @@ export default function SaveBuildButton({ switchName, className = '' }: { switch
       setError(null)
       try {
         const state = loadBuild()
-        const input = state.switch ? buildInput(state, await listMods(), defaultName(switchName)) : null
+        const input = state.switch ? buildInput(state, await listMods(), defaultName(switchName, state.layout)) : null
         if (!input) {
           setError('Pick a switch first.')
           return
@@ -94,7 +94,7 @@ export default function SaveBuildButton({ switchName, className = '' }: { switch
       }
       if (!build) {
         idempotencyKey.current ??= crypto.randomUUID()
-        build = await createBuild(buildInput(state, mods, defaultName(switchName))!, idempotencyKey.current)
+        build = await createBuild(buildInput(state, mods, defaultName(switchName, state.layout))!, idempotencyKey.current)
         idempotencyKey.current = null
       }
       const names = { ...NO_NAMES, switches: switchName && build.switch?.slug ? { [build.switch.slug]: { name: switchName } } : {} }

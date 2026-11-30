@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { APP, createUser, deleteUser, newUser, signIn } from './support'
-import { createDraft, markStockSoundsReady, setPublished, xsrf } from './keylab-support'
+import { createDraft, markOnboarded, markStockSoundsReady, setPublished, xsrf } from './keylab-support'
 
 // US-08, end to end: Save build on the Keycaps studio (BLD-02), My builds
 // (BLD-01) and renaming there (BLD-04 with If-Match). Browser → Vite → gateway
@@ -125,6 +125,7 @@ test('Save build makes a private build once, My builds lists public and private,
   await expect(page.getByRole('alert')).toHaveText('Give the build a name.')
 
   // Recent builds on the Build page, newest first.
+  await markOnboarded(page)
   await page.goto('/keylab')
   const recent = page.getByTestId('recent-builds')
   await expect(recent.getByRole('link', { name: /Elsewhere/ })).toBeVisible()

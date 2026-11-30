@@ -16,6 +16,7 @@ import LibraryPage from './site/LibraryPage.tsx'
 import SwitchPage from './site/SwitchPage.tsx'
 import LandingPage from './site/LandingPage.tsx'
 import SharedBuildPage from './site/SharedBuildPage.tsx'
+import OnboardingPage from './onboarding/OnboardingPage.tsx'
 import PlaygroundPage from './playground/PlaygroundPage.tsx'
 
 // The KeyLab app, under /keylab. The gateway serves index.html for /keylab/**
@@ -40,6 +41,11 @@ const router = createBrowserRouter([
       { path: 'settings', element: <AdminPlaceholder title="Settings" /> },
       { path: '*', element: <AdminPlaceholder title="Nothing here" /> },
     ],
+  },
+  {
+    // Onboarding (US-01): three questions, a frame of its own, once per account.
+    path: '/keylab/onboarding',
+    element: <OnboardingPage />,
   },
   {
     // The sound playground (US-14): a frame of its own, no app sidebar.

@@ -37,6 +37,7 @@ const BuildCard = forwardRef<KeyboardHandle, Props>(function BuildCard({ build, 
           colors={set ? keyColors(set.colors) : undefined}
           profile={build.keycaps?.profile as Profile | undefined}
           {...caseLook(build.case)}
+          layout={build.layout}
         />
       </div>
       <div className="bc-head">

@@ -55,6 +55,36 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-01 Onboarding: experience, sound, layout (2026-11-30, branch feat/us-01-onboarding, stacked on US-13)
+
+keylab-api: ME-06 in `community`, its first story, built thin (`community/onboarding/`:
+`OnboardingController`, `Onboarding`, table `community.onboarding` in `V2__onboarding.sql`).
+`PUT /v1/me/onboarding` takes the three answers, each optional or null; `GET` (new) returns them
+with `answeredAt`. Web: `/keylab/onboarding` (`onboarding/OnboardingPage.tsx`, desktop and
+phone); the app shell sends a member there from `/keylab` while `answeredAt` is null, after any
+guest import. "Open my build" keeps the layout in the build on hand and opens Mods with the most
+popular recorded switch of the chosen sound. The keyboard now draws all five layouts from
+Keyboard.dc.html (`layout` prop, 65% by default), so every builder page, My builds, the shared
+page and the playground draw a build's own layout; saves send it (BLD-02 `layout`).
+Specs updated: user-stories.md (ticked), api-design-v1.md (ME-06 `GET`, US-01 note),
+openapi-v1.yaml (ME-06 `GET`, `Onboarding` answers nullable and optional, `OnboardingAnswers`),
+database-design.md (`community.onboarding`), modulith-plan.md (`community` starts thin).
+Verified: OnboardingApiTest (4), ModularityTests; web unit tests (90), `tsc`, lint,
+`check:api`; new `keylab-onboarding.spec.ts` (desktop flow and phone skip), the KeyLab e2e
+suite against the local stack; desktop and phone screenshots checked against the design.
+Left:
+
+- **"Open my build" opens Mods, not the design's home:** HomeDesktop's keyboard stage, layout
+  picker and starter presets are not built; `/keylab` is still "Start a build" with a switch
+  card. Next action: point the button at `/keylab` when the home's stage story lands.
+- **Copy not in the design:** "Skip question" (each step skippable, as US-01 asks; the design
+  has only Skip for now), "Your answers could not be saved. Try again."
+- **Sound samples are the design's synthesized clicks,** not recordings, and the waveforms are
+  seeded shapes, not peaks.
+- **Experience is stored but unused** until a story adds tips or spec density.
+- **Onboarding shows from `/keylab` only;** a member arriving on another KeyLab page by link sees
+  it the next time they open the builder's home.
+
 ## US-13 Keep a guest build after sign-up (2026-11-30, branch feat/us-13-guest-import, stacked on US-10)
 
 keylab-api: BLD-09 `POST /v1/me/builds/imports` in `builds` (`ImportGuestBuilds`, on

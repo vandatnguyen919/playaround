@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { APP, createUser, deleteUser, JWT, newUser, signIn } from './support'
+import { markOnboarded } from './keylab-support'
 
 // KeyLab foundation (KL0), end to end: browser → Vite → gateway BFF
 // (/bff/keylab/v1/**, token relay) → keylab-api (/v1/**). The shell renders
@@ -120,6 +121,7 @@ test('signed in: keylab-api sees the user and the keylab-user role, the browser 
     }
   })
   await signIn(page, user)
+  await markOnboarded(page)
 
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/keylab')

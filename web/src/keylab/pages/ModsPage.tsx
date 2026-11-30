@@ -73,7 +73,7 @@ export default function ModsPage() {
   const [levels, setLevels] = useState<ModLevels>(() => loadBuild().mods ?? {})
   // The build's keycap set (US-06) is part of every mix heard here.
   const [parts] = useState(() => buildParts(loadBuild()))
-  const [look] = useState(() => caseLook(loadBuild().case))
+  const [look] = useState(() => ({ ...caseLook(loadBuild().case), layout: loadBuild().layout }))
   const [pad, setPad] = useDeskPad()
   const [padOpen, setPadOpen] = useState(false)
   const [playError, setPlayError] = useState<string | null>(null)

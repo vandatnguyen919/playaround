@@ -53,6 +53,18 @@ export async function xsrf(page: Page): Promise<string> {
   return (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? ''
 }
 
+/**
+ * ME-06 (US-01): marks the signed-in member as onboarded (every question
+ * skipped), so opening /keylab shows the builder, not onboarding.
+ */
+export async function markOnboarded(page: Page): Promise<void> {
+  const res = await page.request.put('/bff/keylab/v1/me/onboarding', {
+    data: {},
+    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': await xsrf(page) },
+  })
+  if (res.status() !== 204) throw new Error(`Onboarding answered ${res.status()}`)
+}
+
 export type SwitchSeed = { name: string; type?: string; profile?: string; forceG?: number; stemColor?: string }
 
 /** A draft through ADM-02, as the signed-in editor on this page. */

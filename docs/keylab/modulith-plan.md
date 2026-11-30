@@ -196,9 +196,12 @@ not inside a story.
 
 #### The rest (one line each until their first story)
 
-- `community`: thin or ports and adapters, decided at its first story (US-16);
-  `adapter/in/events` listens to `BuildPublished` and `BuildWithdrawn`
-  (timeline, daily-driver pin); publishes `UserFollowed`.
+- `community`: its first story was US-01 (onboarding), built thin in
+  `community/onboarding/` (`OnboardingController` -> `Onboarding` -> JDBC,
+  table `community.onboarding`): answers with no rules beyond their choices.
+  Profiles, follows and likes (US-16 on) decide whether the rest goes ports and
+  adapters; `adapter/in/events` listens to `BuildPublished` and
+  `BuildWithdrawn` (timeline, daily-driver pin); publishes `UserFollowed`.
 - `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.
 - `billing`: ports and adapters; `adapter/out/provider` for the payment

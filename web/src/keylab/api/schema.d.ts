@@ -467,10 +467,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The onboarding answers
+         * @description **ME-06** · access: Member · stories: US-01 · module: `community`. `answeredAt` is null until the member has finished or skipped onboarding, so the app shows it once per account.
+         */
+        get: operations["getOnboarding"];
         /**
          * Save the onboarding answers
-         * @description **ME-06** · access: Member · stories: US-01 · module: `community`
+         * @description **ME-06** · access: Member · stories: US-01 · module: `community`. Each question can be skipped: null or left out. Answering again replaces the answers.
          */
         put: operations["saveOnboarding"];
         post?: never;
@@ -2091,11 +2095,21 @@ export interface components {
                 size: number;
             };
         };
+        /** @description Each question can be skipped (US-01), so each answer is optional and may be null. */
         Onboarding: {
-            /** @enum {string} */
-            experience: "new" | "built_one" | "many";
-            soundProfile: components["schemas"]["SoundProfile"];
-            layout: string;
+            /** @enum {string|null} */
+            experience?: "new" | "built_one" | "many" | null;
+            /** @enum {string|null} */
+            soundProfile?: "deep" | "poppy" | "clacky" | "muted" | null;
+            /** @enum {string|null} */
+            layout?: "60" | "65" | "75" | "tkl" | "full" | null;
+        };
+        OnboardingAnswers: components["schemas"]["Onboarding"] & {
+            /**
+             * Format: date-time
+             * @description When the member first finished or skipped onboarding; null before.
+             */
+            answeredAt?: string | null;
         };
         Collection: {
             /** Format: uuid */
@@ -3409,6 +3423,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: components["responses"]["NoContent"];
+            401: components["responses"]["Unauthorized"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "KeyLab-API-Revision": components["headers"]["Revision"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingAnswers"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             410: components["responses"]["Gone"];
             429: components["responses"]["TooManyRequests"];

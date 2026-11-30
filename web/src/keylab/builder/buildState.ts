@@ -1,3 +1,4 @@
+import type { KeyboardLayout } from './Keyboard.tsx'
 import type { ModLevels } from './mods.ts'
 
 // The build being made, kept in this browser. Once it is saved (US-08),
@@ -14,8 +15,11 @@ export type BuildCase = { material?: string; color?: string; plate?: string; mou
 /** The saved build this one is, with the version its next change names in If-Match and its sidebar line. */
 export type SavedRef = { id: string; name: string; version: number; spec: string }
 
-/** `deskPad` is a PADS id (US-14): the pad picked on the builder pages, saved with the build. */
-export type BuildState = { switch?: string; mods?: ModLevels; keycapSet?: string; case?: BuildCase; deskPad?: string; saved?: SavedRef }
+/**
+ * `deskPad` is a PADS id (US-14): the pad picked on the builder pages, saved with the build.
+ * `layout` comes from onboarding (US-01); 65% when not set.
+ */
+export type BuildState = { layout?: KeyboardLayout; switch?: string; mods?: ModLevels; keycapSet?: string; case?: BuildCase; deskPad?: string; saved?: SavedRef }
 
 /** Fired on window when the build changes, so the sidebar's current build follows. */
 export const BUILD_EVENT = 'keylab-build'
@@ -37,6 +41,7 @@ export function loadBuild(): BuildState {
       }
     }
     return {
+      layout: layoutOf(held.layout),
       switch: typeof held.switch === 'string' ? held.switch : undefined,
       mods,
       keycapSet: typeof held.keycapSet === 'string' ? held.keycapSet : undefined,
@@ -47,6 +52,12 @@ export function loadBuild(): BuildState {
   } catch {
     return {}
   }
+}
+
+const LAYOUTS: readonly string[] = ['60', '65', '75', 'tkl', 'full']
+
+function layoutOf(raw: unknown): KeyboardLayout | undefined {
+  return typeof raw === 'string' && LAYOUTS.includes(raw) ? (raw as KeyboardLayout) : undefined
 }
 
 function caseOf(raw: unknown): BuildCase | undefined {

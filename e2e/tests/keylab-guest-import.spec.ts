@@ -74,9 +74,9 @@ test('a guest build waits in the browser, is saved private after sign-in, then t
   await expect(page.getByTestId('current-build')).toContainText(`${sw.name} 65`)
   await page.screenshot({ path: info.outputPath('guest-imported.png'), fullPage: true })
 
-  // Nothing left to import: another visit saves nothing new.
+  // Nothing left to import: another visit saves nothing new, and onboarding (US-01) comes next.
   await page.goto('/keylab')
-  await page.waitForLoadState('networkidle')
+  await expect(page).toHaveURL(/\/keylab\/onboarding$/)
   expect(imports).toHaveLength(1)
 })
 
