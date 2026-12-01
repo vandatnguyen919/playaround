@@ -1,0 +1,46 @@
+package app.keylab.community.application;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import app.keylab.community.domain.Profile;
+import app.keylab.community.domain.Profiles;
+import app.keylab.community.domain.Visit;
+
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** US-17: profiles as other people see them (SOC-01 to SOC-06), and UserRefs for lists. */
+@PrimaryPort
+@Service
+public class ViewProfiles {
+
+    private final Profiles profiles;
+
+    ViewProfiles(Profiles profiles) {
+        this.profiles = profiles;
+    }
+
+    /**
+     * @param viewer the signed-in caller, or null for a guest
+     * @return empty when no one has this username
+     */
+    @Transactional(readOnly = true)
+    public Optional<Visit> visit(String username, UUID viewer) {
+        return profiles.byUsername(username)
+            .map((profile) -> Visit.of(profile, viewer, profiles.isPrivate(profile.owner()), false));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Profile> owners(Collection<UUID> owners) {
+        return profiles.byOwners(owners);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Profile> owner(UUID owner) {
+        return profiles.load(owner);
+    }
+}

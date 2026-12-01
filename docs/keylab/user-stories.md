@@ -286,8 +286,8 @@ As a member, I want to choose my daily driver and which tabs are public.
 **Done when**
 
 - [x] Only my public builds can be pinned
-- [ ] Public tabs toggles hide tabs from visitors (403 tab_private on their endpoints)
-- [ ] Changes show on My profile right after save
+- [x] Public tabs toggles hide tabs from visitors (403 tab_private on their endpoints)
+- [x] Changes show on My profile right after save
 
 ### US-25 · Upload and crop an avatar
 
@@ -327,9 +327,9 @@ As a visitor, I want to see someone's public builds, collections and activity.
 
 **Done when**
 
-- [ ] Only public builds and public collections are listed
-- [ ] Private profile returns restricted: true and shows the private state; unknown user shows not found
-- [ ] Activity hidden when the owner turns it off
+- [x] Only public builds and public collections are listed
+- [x] Private profile returns restricted: true and shows the private state; unknown user shows not found
+- [x] Activity hidden when the owner turns it off
 
 ### US-18 · Follow and unfollow people
 

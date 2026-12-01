@@ -214,12 +214,16 @@ not inside a story.
                        UsernameTaken, ProfileChangedMeanwhile
         application/   OpenProfile (ME-01, makes the profile on first use),
                        EditProfile (ME-02), CheckUsername (ME-03),
-                       ClearDailyDriver (US-26), ChangeAvatar (ME-04, ME-05)
+                       ClearDailyDriver (US-26), ChangeAvatar (ME-04, ME-05),
+                       ViewProfiles and RecordActivity (US-17)
         query/         ProfileBuilds: builds on profiles, through BuildsApi;
-                       ProfileOverview (US-16): stats, sound signature, badges
+                       ProfileOverview (US-16): stats, sound signature, badges;
+                       CollectionsView, ActivityFeed (US-17)
         adapter/in/web/          ProfileController, ProfileJson, BuildViews,
-                                 CommunityProblems
-        adapter/in/events/       BuildEventsListener: BuildWithdrawn clears a pin
+                                 CommunityProblems, PeopleController (SOC-01 to
+                                 SOC-06, US-17)
+        adapter/in/events/       BuildEventsListener: BuildWithdrawn clears a pin,
+                                 BuildPublished goes on the timeline (US-17)
         adapter/out/persistence/ JdbcProfiles: community.profiles
         adapter/out/builds/      PinnableBuilds through builds.BuildsApi
         adapter/out/sound/       AvatarImages through sound.SoundApi (US-25)

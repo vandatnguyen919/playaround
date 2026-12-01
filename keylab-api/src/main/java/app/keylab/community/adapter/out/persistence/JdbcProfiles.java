@@ -46,6 +46,45 @@ class JdbcProfiles implements Profiles {
             .optional();
     }
 
+    private static final String COLUMNS = """
+            SELECT user_id, username, display_name, bio, location, website, youtube, instagram, discord,
+              daily_driver_build_id, tab_builds, tab_liked, tab_collections, tab_activity,
+              avatar_color, avatar_url, avatar_upload_id, avatar_crop_x, avatar_crop_y, avatar_crop_size,
+              joined_at, version
+            FROM community.profiles
+            """;
+
+    @Override
+    public Optional<Profile> byUsername(String username) {
+        if (username == null) {
+            return Optional.empty();
+        }
+        return jdbc.sql(COLUMNS + " WHERE username = ?")
+            .param(username.toLowerCase(java.util.Locale.ROOT))
+            .query(JdbcProfiles::row)
+            .optional();
+    }
+
+    @Override
+    public java.util.List<Profile> byOwners(java.util.Collection<UUID> owners) {
+        if (owners.isEmpty()) {
+            return java.util.List.of();
+        }
+        return jdbc.sql(COLUMNS + " WHERE user_id IN (:owners)")
+            .param("owners", java.util.List.copyOf(owners))
+            .query(JdbcProfiles::row)
+            .list();
+    }
+
+    @Override
+    public boolean isPrivate(UUID owner) {
+        return jdbc.sql("SELECT private FROM community.profiles WHERE user_id = ?")
+            .param(owner)
+            .query(Boolean.class)
+            .optional()
+            .orElse(false);
+    }
+
     @Override
     public boolean addIfAbsent(Profile profile) {
         ProfileFields f = profile.fields();

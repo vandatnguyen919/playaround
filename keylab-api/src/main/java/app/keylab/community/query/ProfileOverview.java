@@ -59,6 +59,13 @@ public class ProfileOverview {
     }
 
     /** @param own true for the owner's view, where private builds count too */
+    /** Switch cards by slug, for collections. */
+    public Map<String, Map<String, Object>> switchCards(java.util.Collection<String> slugs) {
+        Map<String, Map<String, Object>> out = new HashMap<>();
+        switches.bySlug(slugs).forEach((c) -> out.put(c.slug(), card(c)));
+        return out;
+    }
+
     public Overview of(UUID owner, boolean own) {
         List<BuildSummary> all = builds.ofOwner(owner, true);
         List<BuildSummary> shown = own ? all : all.stream().filter((b) -> "public".equals(b.visibility())).toList();

@@ -493,7 +493,7 @@ export interface paths {
         };
         /**
          * Public profile
-         * @description **SOC-01** · access: Public · stories: US-16, US-17, US-19, US-20 · module: `community`
+         * @description **SOC-01** · access: Public · stories: US-16, US-17, US-19, US-20 · module: `community`. A private profile answers `restricted: true` with the header fields only; an unknown username is 404 `user_not_found`. Stats, sound signature and badges count public builds only, unless the caller is the owner. Never cached: `following` and `followsYou` depend on the caller.
          */
         get: operations["getUserProfile"];
         put?: never;
@@ -513,7 +513,7 @@ export interface paths {
         };
         /**
          * Their public builds
-         * @description **SOC-02** · access: Public · stories: US-17 · module: `community`
+         * @description **SOC-02** · access: Public · stories: US-17 · module: `community`. Newest first. 403 `profile_private` on a restricted profile, 403 `tab_private` when the owner hid the Builds tab; the owner always gets all of theirs, private ones too.
          */
         get: operations["listUserBuilds"];
         put?: never;
@@ -553,7 +553,7 @@ export interface paths {
         };
         /**
          * Their collections
-         * @description **SOC-04** · access: Public · stories: US-17, US-22 · module: `community`
+         * @description **SOC-04** · access: Public · stories: US-17, US-22 · module: `community`. Newest first; each carries `itemCount` and up to four items for its swatches. Private ones only for the owner. 403 `profile_private` or `tab_private` as SOC-02.
          */
         get: operations["listUserCollections"];
         put?: never;
@@ -573,7 +573,7 @@ export interface paths {
         };
         /**
          * One collection
-         * @description **SOC-05** · access: Public or owner · stories: US-17, US-22 · module: `community`
+         * @description **SOC-05** · access: Public or owner · stories: US-17, US-22 · module: `community`. Every item; a build the caller may not see is left out. A private collection, or one on a restricted profile, is 404 `collection_not_found` for anyone but the owner.
          */
         get: operations["getCollection"];
         put?: never;
@@ -601,7 +601,7 @@ export interface paths {
         };
         /**
          * Activity timeline
-         * @description **SOC-06** · access: Public · stories: US-17 · module: `community`
+         * @description **SOC-06** · access: Public · stories: US-17 · module: `community`. Newest first. An entry whose target the caller may no longer see (a build made private or deleted) is left out. 403 `tab_private` when “Show my activity” is off, 403 `profile_private` on a restricted profile.
          */
         get: operations["listUserActivity"];
         put?: never;
@@ -2045,6 +2045,8 @@ export interface components {
             publicTabs?: components["schemas"]["PublicTabs"];
             following?: boolean;
             followsYou?: boolean;
+            /** @description Owner only; true when some of their collections are private (the lock on the Collections tab). */
+            collectionsLocked?: boolean;
         };
         Me: components["schemas"]["PublicProfile"] & {
             /** Format: uuid */
@@ -2132,8 +2134,15 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            description?: string | null;
             visibility: components["schemas"]["Visibility"];
             owner?: components["schemas"]["UserRef"];
+            itemCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            version?: number;
             items?: {
                 /** Format: uuid */
                 id: string;
@@ -2154,6 +2163,8 @@ export interface components {
             targetId: string;
         };
         ActivityItem: {
+            /** Format: uuid */
+            id?: string;
             /** @enum {string} */
             kind: "published" | "tried" | "followed" | "liked" | "badge" | "collection";
             /** Format: date-time */

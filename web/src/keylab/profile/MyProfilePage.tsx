@@ -18,14 +18,15 @@ import {
   TabPanel,
 } from './ProfileSections.tsx'
 import { joinedLabel } from './profileForm.ts'
+import { ActivityPanel, CollectionsPanel, useUserActivity, useUserCollections } from './ProfileLists.tsx'
 import type { TabKey } from './profileView.ts'
 import './profile.css'
 
 // My profile (US-24 header, US-16 the rest), from ProfileDesktop and
 // ProfileMobile: header with Edit profile and Share profile, the five stats,
 // sound signature, daily driver on a playable keyboard, badges, and the tabs.
-// Builds lists every build, public and private (BLD-01); Liked, Collections
-// and Activity fill in with their stories (US-21, US-22). Loading draws the
+// Builds lists every build, public and private (BLD-01); Collections and
+// Activity read SOC-04 and SOC-06 (US-17); Liked fills in with US-21. Loading draws the
 // skeletons; a new member sees each section's empty state.
 
 const SAVED: Notice = { kind: 'success', title: 'Profile saved', body: 'Your changes are live on your profile.' }
@@ -66,6 +67,8 @@ export default function MyProfilePage() {
       .catch(() => setBuilds([]))
   }, [])
 
+  const collections = useUserCollections(me?.username ?? '', !!me && tab === 'collections')
+  const activity = useUserActivity(me?.username ?? '', !!me && tab === 'activity')
   const dailyDriver = (me?.dailyDriver as Build | null | undefined) ?? null
   const named = useMemo(() => [...(builds ?? []), ...(dailyDriver ? [dailyDriver] : [])], [builds, dailyDriver])
   const names = usePartNames(named)
@@ -157,7 +160,11 @@ export default function MyProfilePage() {
 
       <section aria-label="Profile content" className="pv-content">
         <ProfileTabBar
-          tabs={TABS.map((key) => ({ key, count: key === 'builds' && typeof count === 'number' ? String(count) : undefined }))}
+          tabs={TABS.map((key) => ({
+            key,
+            count: key === 'builds' && typeof count === 'number' ? String(count) : undefined,
+            locked: key === 'collections' && me.collectionsLocked === true,
+          }))}
           active={tab}
           onChange={setTab}
         />
@@ -208,12 +215,12 @@ export default function MyProfilePage() {
         )}
         {tab === 'collections' && (
           <TabPanel tab="collections">
-            <p className="sub">No collections yet. Group builds and switches into folders like “Office quiet”.</p>
+            <CollectionsPanel list={collections.list} own emptyText="No collections yet. Group builds and switches into folders like “Office quiet”." />
           </TabPanel>
         )}
         {tab === 'activity' && (
           <TabPanel tab="activity">
-            <EmptyPanel title="Nothing here yet" body="Builds, follows and switches tried show up here as a timeline." />
+            <ActivityPanel list={activity.list} onMore={activity.loadMore} own />
           </TabPanel>
         )}
       </section>

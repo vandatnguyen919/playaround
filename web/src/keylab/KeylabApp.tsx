@@ -20,6 +20,7 @@ import OnboardingPage from './onboarding/OnboardingPage.tsx'
 import PlaygroundPage from './playground/PlaygroundPage.tsx'
 import MyProfilePage from './profile/MyProfilePage.tsx'
 import EditProfilePage from './profile/EditProfilePage.tsx'
+import PublicProfilePage from './profile/PublicProfilePage.tsx'
 
 // The KeyLab app, under /keylab. The gateway serves index.html for /keylab/**
 // (SpaConfig), and main.tsx loads this chunk for those paths only.
@@ -82,6 +83,8 @@ const router = createBrowserRouter([
       // My profile (header from US-24; the rest is US-16) and Edit profile (US-24).
       { path: 'profile', element: <MyProfilePage /> },
       { path: 'profile/edit', element: <EditProfilePage /> },
+      // Someone's public profile (US-17); guests welcome.
+      { path: 'u/:username', element: <PublicProfilePage /> },
       { path: 'settings', element: <Placeholder label="Settings" title="Settings" /> },
       { path: '*', element: <Placeholder label="404" title="Nothing here" /> },
     ],

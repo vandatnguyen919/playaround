@@ -31,6 +31,16 @@ public interface BuildsApi {
      */
     List<BuildSummary> ofOwner(UUID owner, boolean includePrivate);
 
+    /**
+     * One page of an owner's builds that are not deleted, newest first
+     * (SOC-02, US-17).
+     *
+     * @param includePrivate true when the owner asks
+     * @throws IllegalArgumentException for a page token that is not from this list
+     */
+    app.keylab.shared.paging.PageResult<BuildSummary> pageOfOwner(UUID owner, boolean includePrivate,
+            app.keylab.shared.paging.PageQuery page);
+
     /** How many of an owner's builds {@link #ofOwner} reads at most. */
     int OWNER_LIMIT = 500;
 }

@@ -1244,7 +1244,10 @@ paths:
       tags:
       - Social
       summary: Public profile
-      description: '**SOC-01** · access: Public · stories: US-16, US-17, US-19, US-20 · module: `community`'
+      description: '**SOC-01** · access: Public · stories: US-16, US-17, US-19, US-20 · module: `community`.
+        A private profile answers `restricted: true` with the header fields only; an unknown username
+        is 404 `user_not_found`. Stats, sound signature and badges count public builds only, unless
+        the caller is the owner. Never cached: `following` and `followsYou` depend on the caller.'
       x-endpoint-id: SOC-01
       x-module: community
       x-stories:
@@ -1280,7 +1283,9 @@ paths:
       tags:
       - Social
       summary: Their public builds
-      description: '**SOC-02** · access: Public · stories: US-17 · module: `community`'
+      description: '**SOC-02** · access: Public · stories: US-17 · module: `community`. Newest first.
+        403 `profile_private` on a restricted profile, 403 `tab_private` when the owner hid the Builds
+        tab; the owner always gets all of theirs, private ones too.'
       x-endpoint-id: SOC-02
       x-module: community
       x-stories:
@@ -1372,7 +1377,9 @@ paths:
       tags:
       - Social
       summary: Their collections
-      description: '**SOC-04** · access: Public · stories: US-17, US-22 · module: `community`'
+      description: '**SOC-04** · access: Public · stories: US-17, US-22 · module: `community`. Newest
+        first; each carries `itemCount` and up to four items for its swatches. Private ones only for
+        the owner. 403 `profile_private` or `tab_private` as SOC-02.'
       x-endpoint-id: SOC-04
       x-module: community
       x-stories:
@@ -1418,7 +1425,9 @@ paths:
       tags:
       - Social
       summary: One collection
-      description: '**SOC-05** · access: Public or owner · stories: US-17, US-22 · module: `community`'
+      description: '**SOC-05** · access: Public or owner · stories: US-17, US-22 · module: `community`.
+        Every item; a build the caller may not see is left out. A private collection, or one on a
+        restricted profile, is 404 `collection_not_found` for anyone but the owner.'
       x-endpoint-id: SOC-05
       x-module: community
       x-stories:
@@ -1522,7 +1531,10 @@ paths:
       tags:
       - Social
       summary: Activity timeline
-      description: '**SOC-06** · access: Public · stories: US-17 · module: `community`'
+      description: '**SOC-06** · access: Public · stories: US-17 · module: `community`. Newest first.
+        An entry whose target the caller may no longer see (a build made private or deleted) is left
+        out. 403 `tab_private` when “Show my activity” is off, 403 `profile_private` on a restricted
+        profile.'
       x-endpoint-id: SOC-06
       x-module: community
       x-stories:
@@ -4846,6 +4858,10 @@ components:
           type: boolean
         followsYou:
           type: boolean
+        collectionsLocked:
+          type: boolean
+          description: Owner only; true when some of their collections are private (the lock on the
+            Collections tab).
       required:
       - username
       - displayName
@@ -5078,10 +5094,25 @@ components:
         name:
           type: string
           maxLength: 60
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 160
         visibility:
           $ref: '#/components/schemas/Visibility'
         owner:
           $ref: '#/components/schemas/UserRef'
+        itemCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
         items:
           type: array
           items:
@@ -5133,6 +5164,9 @@ components:
     ActivityItem:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         kind:
           type: string
           enum:

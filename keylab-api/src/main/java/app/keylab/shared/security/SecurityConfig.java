@@ -43,6 +43,9 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/v1/builds/*").permitAll()
                 // Its share card (BLD-08) and parts list (BLD-07), for the same people.
                 .requestMatchers(HttpMethod.GET, "/v1/builds/*/share-image", "/v1/builds/*/parts-list").permitAll()
+                // Public profiles and what they list (SOC-01 to SOC-06, US-17); the controller hides what is private.
+                .requestMatchers(HttpMethod.GET, "/v1/users/*", "/v1/users/*/builds", "/v1/users/*/collections",
+                        "/v1/users/*/activity", "/v1/collections/*").permitAll()
                 // Content-addressed sound and photo files (US-38): public, like a CDN.
                 .requestMatchers(HttpMethod.GET, "/v1/assets/**").permitAll()
                 // Presigned upload URLs (ADM-04): the signature in the URL is the permission.
