@@ -14,9 +14,16 @@ import org.springframework.stereotype.Component;
 class BuildsDirectory implements BuildsApi {
 
     private final MyBuilds builds;
+    private final app.keylab.builds.application.CountLikes likes;
 
-    BuildsDirectory(MyBuilds builds) {
+    BuildsDirectory(MyBuilds builds, app.keylab.builds.application.CountLikes likes) {
         this.builds = builds;
+        this.likes = likes;
+    }
+
+    @Override
+    public void setLikeCount(UUID buildId, int count) {
+        likes.set(buildId, count);
     }
 
     @Override

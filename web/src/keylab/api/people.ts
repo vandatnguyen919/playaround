@@ -64,3 +64,19 @@ export async function listCommunityBuilds(filter: 'featured' | 'new' | 'popular'
   const page = await get('/community/builds', { query: { filter, ...query } })
   return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
 }
+
+/** SOC-09 (US-21): like a build. Idempotent. */
+export async function likeBuild(id: string): Promise<void> {
+  await keylab.put(`/me/likes/${encodeURIComponent(id)}`)
+}
+
+/** SOC-09: unlike a build. Idempotent. */
+export async function unlikeBuild(id: string): Promise<void> {
+  await keylab.delete(`/me/likes/${encodeURIComponent(id)}`)
+}
+
+/** SOC-03 (US-21): builds they liked, newest like first, each with its author. */
+export async function listUserLikes(username: string, query: PageQuery = {}): Promise<Page<Build>> {
+  const page = await get('/users/{username}/likes', { path: { username }, query })
+  return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
+}

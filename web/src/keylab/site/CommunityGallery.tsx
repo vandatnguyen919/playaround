@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import type { Build } from '../api/builds.ts'
 import { listCommunityBuilds } from '../api/people.ts'
+import { useHealth } from '../api/useHealth.ts'
+import { AuthorLink, LikeButton } from '../profile/LikeParts.tsx'
+import '../profile/likes.css'
 import { toApiProblem, type ApiProblem } from '../api/problem.ts'
 import BuildCard from '../builder/BuildCard.tsx'
 import { usePartNames } from '../builder/usePartNames.ts'
@@ -10,13 +13,13 @@ import { galleryOf } from './gallery.ts'
 // "Built by the community" on the landing page (MktLanding, US-20): the
 // featured slots in order, topped up with the most liked builds to six. Each
 // card links its author's public profile. SOC-11 already leaves out hidden
-// and suspended authors. Liking from here arrives with US-21.
+// and suspended authors. The heart likes the build (US-21).
 
 const SHOWN = 6
 
 type Gallery = { state: 'loading' } | { state: 'error'; problem: ApiProblem } | { state: 'ready'; builds: Build[] }
 
-function useGallery(): Gallery {
+function useGallery(): [Gallery, (build: Build) => void] {
   const [gallery, setGallery] = useState<Gallery>({ state: 'loading' })
   useEffect(() => {
     let active = true
@@ -27,19 +30,15 @@ function useGallery(): Gallery {
       active = false
     }
   }, [])
-  return gallery
-}
-
-function Heart() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#000" strokeWidth="2.5" aria-hidden="true">
-      <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-    </svg>
-  )
+  const replace = (build: Build) =>
+    setGallery((now) => (now.state === 'ready' ? { state: 'ready', builds: now.builds.map((b) => (b.id === build.id ? build : b)) } : now))
+  return [gallery, replace]
 }
 
 export default function CommunityGallery() {
-  const gallery = useGallery()
+  const [gallery, replace] = useGallery()
+  const health = useHealth()
+  const signedIn = health.state === 'ok' && !!health.health.authenticated
   const builds = useMemo(() => (gallery.state === 'ready' ? gallery.builds : []), [gallery])
   const names = usePartNames(builds)
 
@@ -73,21 +72,8 @@ export default function CommunityGallery() {
                 <BuildCard build={b} names={names} keyboardWidth={330} />
               </Link>
               <div className="ld-gal-foot">
-                <Link className="ld-gal-au" to={`/keylab/u/${b.owner.username}`} data-testid="gallery-author">
-                  <span
-                    aria-hidden="true"
-                    className="ld-gal-av"
-                    style={b.owner.avatarUrl ? { backgroundImage: `url("${b.owner.avatarUrl}")`, backgroundSize: 'cover' } : { background: b.owner.avatarColor ?? '#FFD24D' }}
-                  >
-                    {b.owner.avatarUrl ? null : b.owner.initials}
-                  </span>
-                  {b.owner.displayName ?? b.owner.username}
-                </Link>
-                <span className="kc sm ld-gal-likes">
-                  <Heart />
-                  <span className="sr-only">Likes:</span>
-                  <span className="mono">{b.likeCount ?? 0}</span>
-                </span>
+                <AuthorLink owner={b.owner} />
+                <LikeButton build={b} signedIn={signedIn} onBuild={replace} />
               </div>
             </li>
           ))}

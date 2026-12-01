@@ -18,6 +18,8 @@ import app.keylab.community.domain.Visit;
 import app.keylab.community.query.ActivityFeed;
 import app.keylab.community.query.CollectionsView;
 import app.keylab.community.query.CommunityGallery;
+import app.keylab.community.query.LikesView;
+import app.keylab.community.application.LikeBuilds;
 import app.keylab.community.query.FollowsView;
 import app.keylab.community.application.FollowPeople;
 import app.keylab.community.domain.Follows;
@@ -63,11 +65,15 @@ class PeopleController {
     private final FollowsView followsView;
     private final FollowPeople followPeople;
     private final CommunityGallery gallery;
+    private final LikesView likesView;
+    private final LikeBuilds likeBuilds;
 
     PeopleController(ViewProfiles viewProfiles, ProfileOverview overview, ProfileBuilds builds,
             CollectionsView collections, ActivityFeed activity, FollowsView followsView, FollowPeople followPeople,
-            CommunityGallery gallery) {
+            CommunityGallery gallery, LikesView likesView, LikeBuilds likeBuilds) {
         this.gallery = gallery;
+        this.likesView = likesView;
+        this.likeBuilds = likeBuilds;
         this.followsView = followsView;
         this.followPeople = followPeople;
         this.viewProfiles = viewProfiles;
@@ -159,10 +165,13 @@ class PeopleController {
     @GetMapping("/v1/users/{username}/builds")
     ResponseEntity<PageResult<Map<String, Object>>> builds(@PathVariable String username, PageQuery page,
             @AuthenticationPrincipal Jwt jwt) {
-        Visit visit = open(username, viewer(jwt), PublicTabs.Tab.BUILDS);
+        UUID viewer = viewer(jwt);
+        Visit visit = open(username, viewer, PublicTabs.Tab.BUILDS);
         Map<String, Object> owner = ProfileJson.ref(visit.profile());
         PageResult<BuildSummary> rows = paged(() -> builds.page(visit.profile().owner(), visit.own(), page));
-        return ResponseEntity.ok().cacheControl(NO_STORE).body(rows.map((b) -> BuildViews.build(b, owner, null)));
+        Set<UUID> liked = likesView.likedAmong(viewer, rows.data().stream().map(BuildSummary::id).toList());
+        return ResponseEntity.ok().cacheControl(NO_STORE)
+            .body(rows.map((b) -> withLiked(BuildViews.build(b, owner, null), viewer, liked, b)));
     }
 
     /**
@@ -172,21 +181,69 @@ class PeopleController {
     @GetMapping("/v1/community/builds")
     ResponseEntity<PageResult<Map<String, Object>>> gallery(
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "featured") String filter,
-            PageQuery page) {
+            PageQuery page, @AuthenticationPrincipal Jwt jwt) {
+        UUID viewer = viewer(jwt);
         CommunityGallery.Filter which = CommunityGallery.Filter.from(filter);
         if (which == null) {
             throw ApiProblem.of(ProblemTypes.BAD_REQUEST, "invalid_filter",
                     "filter is featured, new or popular");
         }
         PageResult<BuildSummary> rows = paged(() -> gallery.page(which, page));
+        return ResponseEntity.ok().cacheControl(NO_STORE)
+            .body(new PageResult<>(withAuthors(rows.data(), viewer), rows.page()));
+    }
+
+    /** SOC-03 (US-21): builds they liked, newest like first, each with its author. */
+    @GetMapping("/v1/users/{username}/likes")
+    ResponseEntity<PageResult<Map<String, Object>>> likes(@PathVariable String username, PageQuery page,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID viewer = viewer(jwt);
+        Visit visit = open(username, viewer, PublicTabs.Tab.LIKED);
+        PageResult<LikesView.Liked> rows = paged(() -> likesView.page(visit.profile().owner(), page));
+        List<BuildSummary> shown = builds.visible(rows.data().stream().map(LikesView.Liked::buildId).toList(),
+                viewer);
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(new PageResult<>(withAuthors(shown, viewer),
+                rows.page()));
+    }
+
+    /** SOC-09 (US-21): like a build; again is fine. */
+    @PutMapping("/v1/me/likes/{build_id}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> like(@PathVariable("build_id") String buildId, @AuthenticationPrincipal Jwt jwt) {
+        UUID id = parseId(buildId).orElseThrow(() -> ApiProblem.of(ProblemTypes.NOT_FOUND, "build_not_found",
+                "Build not found"));
+        likeBuilds.like(viewer(jwt), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** SOC-09 (US-21): unlike; a build never liked is fine too. */
+    @DeleteMapping("/v1/me/likes/{build_id}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> unlike(@PathVariable("build_id") String buildId, @AuthenticationPrincipal Jwt jwt) {
+        parseId(buildId).ifPresent((id) -> likeBuilds.unlike(viewer(jwt), id));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Builds with their authors' UserRefs; one whose author has no profile is left out. */
+    private List<Map<String, Object>> withAuthors(List<BuildSummary> rows, UUID viewer) {
         Set<UUID> owners = new HashSet<>();
-        rows.data().forEach((b) -> owners.add(b.ownerId()));
+        rows.forEach((b) -> owners.add(b.ownerId()));
         Map<UUID, Profile> authors = profiles(owners);
-        List<Map<String, Object>> data = rows.data().stream()
+        Set<UUID> liked = likesView.likedAmong(viewer, rows.stream().map(BuildSummary::id).toList());
+        return rows.stream()
             .filter((b) -> authors.containsKey(b.ownerId()))
-            .map((b) -> BuildViews.build(b, ProfileJson.ref(authors.get(b.ownerId())), null))
+            .map((b) -> withLiked(BuildViews.build(b, ProfileJson.ref(authors.get(b.ownerId())), null), viewer,
+                    liked, b))
             .toList();
-        return ResponseEntity.ok().cacheControl(NO_STORE).body(new PageResult<>(data, rows.page()));
+    }
+
+    /** {@code liked} says whether the signed-in viewer likes the build (US-21); guests get none. */
+    private static Map<String, Object> withLiked(Map<String, Object> view, UUID viewer, Set<UUID> liked,
+            BuildSummary b) {
+        if (viewer != null) {
+            view.put("liked", liked.contains(b.id()));
+        }
+        return view;
     }
 
     /** SOC-04: public collections, newest first; private ones too for the owner. */

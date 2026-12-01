@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import app.keylab.community.domain.BuildNotFound;
 import app.keylab.community.domain.CannotFollowSelf;
 import app.keylab.community.domain.CommunityException;
 import app.keylab.community.domain.UserNotFound;
@@ -51,6 +52,8 @@ class CommunityProblems {
             case ProfileChangedMeanwhile changed -> ApiProblem.of(ProblemTypes.PRECONDITION_FAILED);
             case UserNotFound missing -> ApiProblem.of(ProblemTypes.NOT_FOUND, "user_not_found", "User not found",
                     "There is no one at @" + missing.username() + ".");
+            case BuildNotFound missing -> ApiProblem.of(ProblemTypes.NOT_FOUND, "build_not_found",
+                    "Build not found");
             case CannotFollowSelf self -> ApiProblem.of(ProblemTypes.CONFLICT, "cannot_follow_self",
                     "You can't follow yourself");
             default -> {

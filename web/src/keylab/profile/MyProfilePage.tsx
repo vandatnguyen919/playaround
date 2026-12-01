@@ -18,7 +18,8 @@ import {
   TabPanel,
 } from './ProfileSections.tsx'
 import { joinedLabel } from './profileForm.ts'
-import { ActivityPanel, CollectionsPanel, useUserActivity, useUserCollections } from './ProfileLists.tsx'
+import { ActivityPanel, CollectionsPanel, useUserActivity, useUserCollections, useUserLikes } from './ProfileLists.tsx'
+import { LikedPanel } from './LikedPanel.tsx'
 import { PeopleDialog } from './FollowParts.tsx'
 import type { TabKey } from './profileView.ts'
 import './profile.css'
@@ -71,6 +72,7 @@ export default function MyProfilePage() {
 
   const collections = useUserCollections(me?.username ?? '', !!me && tab === 'collections')
   const activity = useUserActivity(me?.username ?? '', !!me && tab === 'activity')
+  const likes = useUserLikes(me?.username ?? '', !!me && tab === 'liked')
   const dailyDriver = (me?.dailyDriver as Build | null | undefined) ?? null
   const named = useMemo(() => [...(builds ?? []), ...(dailyDriver ? [dailyDriver] : [])], [builds, dailyDriver])
   const names = usePartNames(named)
@@ -204,14 +206,18 @@ export default function MyProfilePage() {
         )}
         {tab === 'liked' && (
           <TabPanel tab="liked">
-            <EmptyPanel
-              title="Nothing liked yet"
-              body="Tap the heart on any community build and it lands here."
-              action={
-                <Link className="kc" to="/keylab/home#community">
-                  Browse community builds
-                </Link>
-              }
+            <LikedPanel
+              list={likes.list}
+              onMore={likes.loadMore}
+              empty={{
+                title: 'Nothing liked yet',
+                body: 'Tap the heart on any community build and it lands here.',
+                action: (
+                  <Link className="kc" to="/keylab/home#community">
+                    Browse community builds
+                  </Link>
+                ),
+              }}
             />
           </TabPanel>
         )}

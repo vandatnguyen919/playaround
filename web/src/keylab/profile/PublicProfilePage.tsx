@@ -8,7 +8,8 @@ import { FollowButton, PeopleDialog } from './FollowParts.tsx'
 import Toast, { type Notice } from '../admin/Toast.tsx'
 import { usePartNames } from '../builder/usePartNames.ts'
 import ProfileHeader from './ProfileHeader.tsx'
-import { ActivityPanel, CollectionsPanel, ListProblem, LoadMore, useUserActivity, useUserBuilds, useUserCollections } from './ProfileLists.tsx'
+import { ActivityPanel, CollectionsPanel, ListProblem, LoadMore, useUserActivity, useUserBuilds, useUserCollections, useUserLikes } from './ProfileLists.tsx'
+import { LikedPanel } from './LikedPanel.tsx'
 import { BadgeList, DailyDriverCard, EmptyPanel, ProfileBuild, ProfileTabBar, SoundSignatureCard, StatTiles, TabPanel } from './ProfileSections.tsx'
 import { joinedLabel } from './profileForm.ts'
 import type { TabKey } from './profileView.ts'
@@ -134,6 +135,7 @@ function Profile({
   const restricted = user.restricted
 
   const builds = useUserBuilds(user.username, !restricted && active === 'builds')
+  const likes = useUserLikes(user.username, !restricted && active === 'liked')
   const collections = useUserCollections(user.username, !restricted && active === 'collections')
   const activity = useUserActivity(user.username, !restricted && active === 'activity')
 
@@ -231,7 +233,7 @@ function Profile({
             )}
             {active === 'liked' && tabsShown.includes('liked') && (
               <TabPanel tab="liked">
-                <EmptyPanel title="Nothing liked yet" body={`Builds ${handle} likes show up here.`} />
+                <LikedPanel list={likes.list} onMore={likes.loadMore} empty={{ title: 'Nothing liked yet', body: `Builds ${handle} likes show up here.` }} />
               </TabPanel>
             )}
             {active === 'collections' && tabsShown.includes('collections') && (

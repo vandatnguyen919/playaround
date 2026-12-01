@@ -51,6 +51,9 @@ public interface BuildsApi {
     app.keylab.shared.paging.PageResult<BuildSummary> gallery(boolean popular, Collection<UUID> excludedOwners,
             app.keylab.shared.paging.PageQuery page);
 
+    /** US-21: community counted the build's likes; builds keeps the number for sorting and cards. */
+    void setLikeCount(UUID buildId, int count);
+
     /** How many of an owner's builds {@link #ofOwner} reads at most. */
     int OWNER_LIMIT = 500;
 }
