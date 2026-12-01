@@ -1168,12 +1168,39 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /me/onboarding:
+    get:
+      operationId: getOnboarding
+      tags:
+      - Me
+      summary: The onboarding answers
+      description: '**ME-06** · access: Member · stories: US-01 · module: `community`. `answeredAt` is null until the member has finished or skipped onboarding, so the app shows it once per account.'
+      x-endpoint-id: ME-06
+      x-module: community
+      x-stories:
+      - US-01
+      x-required-role: keylab-user
+      responses:
+        '200':
+          description: OK
+          headers:
+            KeyLab-API-Revision:
+              $ref: '#/components/headers/Revision'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingAnswers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     put:
       operationId: saveOnboarding
       tags:
       - Me
       summary: Save the onboarding answers
-      description: '**ME-06** · access: Member · stories: US-01 · module: `community`'
+      description: '**ME-06** · access: Member · stories: US-01 · module: `community`. Each question can be skipped: null or left out. Answering again replaces the answers.'
       x-endpoint-id: ME-06
       x-module: community
       x-stories:
@@ -4920,21 +4947,50 @@ components:
       - crop
     Onboarding:
       type: object
+      additionalProperties: false
+      description: Each question can be skipped (US-01), so each answer is optional and may be null.
       properties:
         experience:
-          type: string
+          type:
+          - string
+          - 'null'
           enum:
           - new
           - built_one
           - many
+          - null
         soundProfile:
-          $ref: '#/components/schemas/SoundProfile'
+          type:
+          - string
+          - 'null'
+          enum:
+          - deep
+          - poppy
+          - clacky
+          - muted
+          - null
         layout:
-          type: string
-      required:
-      - experience
-      - soundProfile
-      - layout
+          type:
+          - string
+          - 'null'
+          enum:
+          - '60'
+          - '65'
+          - '75'
+          - tkl
+          - full
+          - null
+    OnboardingAnswers:
+      allOf:
+      - $ref: '#/components/schemas/Onboarding'
+      - type: object
+        properties:
+          answeredAt:
+            type:
+            - string
+            - 'null'
+            format: date-time
+            description: When the member first finished or skipped onboarding; null before.
     Collection:
       type: object
       properties:

@@ -160,8 +160,11 @@ export default function CasePage() {
   }
 
   const look = useMemo(
-    () => (choice ? { caseBg: caseBackground(choice.color, choice.material), plateBg: plateBackground(choice.plate) } : {}),
-    [choice],
+    () => ({
+      layout: saved.layout,
+      ...(choice ? { caseBg: caseBackground(choice.color, choice.material), plateBg: plateBackground(choice.plate) } : {}),
+    }),
+    [choice, saved.layout],
   )
 
   const padNow = PADS[pad]

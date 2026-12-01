@@ -198,6 +198,8 @@ The playground (US-14): `/keylab/playground?build={id}` reads BLD-03 and plays B
 
 Guest builds (US-13): Save build, for a guest, keeps the build in the browser (up to 3, the same parts again replacing the earlier copy) and opens sign-in. The next time the web app loads signed in, it sends them all to BLD-09 with one Idempotency-Key per list, so a retry saves nothing new. BLD-09 checks each build as BLD-02 does and saves all of them or none: a 422 names each field as `/builds/{i}/...`, and the browser keeps its copies. Every imported build starts private, whatever was sent. More than 3 is 422 `too_many`.
 
+Onboarding (US-01): ME-06 gained a `GET`, since the app has to know whether to show onboarding and ME-01 (`GET /v1/me`) waits for US-16. A new member opening the builder's home (`/keylab`, where the app lands) is sent to `/keylab/onboarding` while `answeredAt` is null; a link to another page opens that page. Each question can be skipped, so every answer may be null, and Skip for now saves what was answered. The last step keeps the layout in the build on hand and opens the Mods page with the most popular recorded switch of the chosen sound (CAT-01 `profile`, `sound=recorded`, `sort=popular`), or the most popular recorded switch when none matches or the sound was skipped. Experience is stored; no screen uses it yet.
+
 The build body that BLD-02 accepts and BLD-03 returns:
 
 ```json
@@ -226,7 +228,7 @@ The caller is always `/v1/me`; anyone else is `/v1/users/{username}`. A private 
 | ME-03 | `GET /v1/usernames/{username}/availability` | `{ "available": false, "reason": "taken" }`, for the live check while typing. Rate limited. | Member | US-24 |
 | ME-04 | `POST /v1/me/avatar/uploads` then `PUT /v1/me/avatar` | Get a presigned upload URL (PNG or JPG, ≥ 400 × 400 px), then set it with the crop `{ uploadId, crop: { x, y, size } }`. | Member | US-25 |
 | ME-05 | `DELETE /v1/me/avatar` | Back to initials on the chosen colour. | Member | US-25 |
-| ME-06 | `PUT /v1/me/onboarding` | The three onboarding answers: experience, favourite sound profile, layout. | Member | US-01 |
+| ME-06 | `GET` / `PUT /v1/me/onboarding` | The three onboarding answers: experience, favourite sound profile, layout. Each can be skipped (null). `GET` has `answeredAt`, null until the member finished or skipped onboarding, so it shows once per account. | Member | US-01 |
 
 **Other people and community**
 

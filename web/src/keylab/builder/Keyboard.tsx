@@ -2,54 +2,92 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, 
 import { capInsets, type KeyColors, type Profile } from './keycaps.ts'
 import './keyboard.css'
 
-// The builder's keyboard preview, from Keyboard.dc.html: the 65% layout,
-// flat view with the design's tilt, Cherry profile. Each key plays a press on
-// pointer down and a release on pointer up, and the computer's own keyboard
-// presses the matching key. Positions are inline styles set through the DOM
-// (React's style prop), which the CSP allows; colours live in keyboard.css.
+// The builder's keyboard preview, from Keyboard.dc.html: the 60%, 65%, 75%,
+// TKL or full layout (65% unless told), flat view with the design's tilt,
+// Cherry profile. Each key plays a press on pointer down and a release on
+// pointer up, and the computer's own keyboard presses the matching key.
+// Positions are inline styles set through the DOM (React's style prop), which
+// the CSP allows; colours live in keyboard.css.
 
-type Key = { x: number; y: number; w: number; label: string; code: string; group: 'alpha' | 'mod' | 'accent'; id: string }
+type Key = { x: number; y: number; w: number; h: number; label: string; code: string; group: 'alpha' | 'mod' | 'accent'; id: string }
+
+/** A build's layout, as BLD-02 names it ('full' is the design's '100'). */
+export type KeyboardLayout = '60' | '65' | '75' | 'tkl' | 'full'
 
 const CODES: Record<string, string> = {
-  '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash', ';': 'Semicolon',
+  '`': 'Backquote', '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash', ';': 'Semicolon',
   "'": 'Quote', ',': 'Comma', '.': 'Period', '/': 'Slash', Esc: 'Escape', Tab: 'Tab', Caps: 'CapsLock',
-  Enter: 'Enter', Back: 'Backspace', Space: 'Space', Del: 'Delete', PgUp: 'PageUp', PgDn: 'PageDown',
-  End: 'End', '←': 'ArrowLeft', '→': 'ArrowRight', '↑': 'ArrowUp', '↓': 'ArrowDown', Fn: 'Fn',
+  Enter: 'Enter', Back: 'Backspace', Space: 'Space', Del: 'Delete', Ins: 'Insert', Home: 'Home', PgUp: 'PageUp', PgDn: 'PageDown',
+  End: 'End', '←': 'ArrowLeft', '→': 'ArrowRight', '↑': 'ArrowUp', '↓': 'ArrowDown', Fn: 'Fn', Menu: 'ContextMenu',
+  PrtSc: 'PrintScreen', ScrLk: 'ScrollLock', Pause: 'Pause',
+}
+const NUMPAD: Record<string, string> = {
+  '/': 'NumpadDivide', '*': 'NumpadMultiply', '-': 'NumpadSubtract', '+': 'NumpadAdd', '.': 'NumpadDecimal', Enter: 'NumpadEnter', Num: 'NumLock',
 }
 
-/** Keyboard.dc.html's 65% rows: label, then |width in units. */
-const ROWS = [
-  'Esc 1 2 3 4 5 6 7 8 9 0 - = Back|2 Del',
-  'Tab|1.5 Q W E R T Y U I O P [ ] \\|1.5 PgUp',
-  "Caps|1.75 A S D F G H J K L ; ' Enter|2.25 PgDn",
-  'Shift|2.25 Z X C V B N M , . / Shift|1.75 ↑ End',
-  'Ctrl|1.25 Win|1.25 Alt|1.25 Space|6.25 Alt Fn Ctrl ← ↓ →',
-]
-const UNITS_WIDE = 16
-const UNITS_HIGH = 5
+type Board = { keys: Key[]; wide: number; high: number }
 
-function layout(): Key[] {
+/** Keyboard.dc.html's klLayout: rows of "label|width|height", "_" for a gap. */
+function board(id: KeyboardLayout): Board {
   const keys: Key[] = []
-  ROWS.forEach((row, y) => {
-    let x = 0
-    for (const token of row.split(' ')) {
-      const [label, width] = token.split('|')
+  const row = (x0: number, y: number, spec: string, numpad = false) => {
+    let x = x0
+    for (const token of spec.split(' ')) {
+      const [label, width, height] = token.split('|')
       const w = Number(width) || 1
+      const h = Number(height) || 1
+      if (label === '_') {
+        x += w
+        continue
+      }
       let code: string
-      if (/^[A-Z]$/.test(label)) code = `Key${label}`
+      if (numpad) code = /^\d$/.test(label) ? `Numpad${label}` : NUMPAD[label] ?? label
+      else if (/^[A-Z]$/.test(label)) code = `Key${label}`
       else if (/^\d$/.test(label)) code = `Digit${label}`
+      else if (/^F\d+$/.test(label)) code = label
       else if (['Shift', 'Ctrl', 'Alt', 'Win'].includes(label)) {
         code = ({ Shift: 'Shift', Ctrl: 'Control', Alt: 'Alt', Win: 'Meta' } as Record<string, string>)[label] + (x < 8 ? 'Left' : 'Right')
       } else code = CODES[label] ?? label
       const group = label === 'Esc' || label === 'Enter' ? 'accent' : label.length === 1 && !'←→↑↓'.includes(label) ? 'alpha' : 'mod'
-      keys.push({ x, y, w, label, code, group, id: `${label}@${x},${y}` })
+      keys.push({ x, y, w, h, label, code, group, id: `${label}@${x},${y}` })
       x += w
     }
-  })
-  return keys
+  }
+  const f = id === '60' || id === '65' ? 0 : 1.25
+  const ext = id === '65' ? ['Del', 'PgUp', 'PgDn'] : id === '75' ? ['Home', 'PgUp', 'PgDn'] : null
+  if (id === '75') row(0, 0, 'Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 PrtSc Ins Del')
+  if (id === 'tkl' || id === 'full') row(0, 0, 'Esc _ F1 F2 F3 F4 _|.5 F5 F6 F7 F8 _|.5 F9 F10 F11 F12 _|.25 PrtSc ScrLk Pause')
+  row(0, f, `${f ? '`' : 'Esc'} 1 2 3 4 5 6 7 8 9 0 - = Back|2${ext ? ` ${ext[0]}` : ''}`)
+  row(0, f + 1, `Tab|1.5 Q W E R T Y U I O P [ ] \\|1.5${ext ? ` ${ext[1]}` : ''}`)
+  row(0, f + 2, `Caps|1.75 A S D F G H J K L ; ' Enter|2.25${ext ? ` ${ext[2]}` : ''}`)
+  row(0, f + 3, `Shift|2.25 Z X C V B N M , . / ${ext ? 'Shift|1.75 ↑ End' : 'Shift|2.75'}`)
+  row(0, f + 4, `Ctrl|1.25 Win|1.25 Alt|1.25 Space|6.25 ${ext ? 'Alt Fn Ctrl ← ↓ →' : 'Alt|1.25 Win|1.25 Menu|1.25 Ctrl|1.25'}`)
+  if (id === 'tkl' || id === 'full') {
+    row(15.25, f, 'Ins Home PgUp')
+    row(15.25, f + 1, 'Del End PgDn')
+    row(16.25, f + 3, '↑')
+    row(15.25, f + 4, '← ↓ →')
+  }
+  if (id === 'full') {
+    row(18.5, f, 'Num / * -', true)
+    row(18.5, f + 1, '7 8 9 +|1|2', true)
+    row(18.5, f + 2, '4 5 6', true)
+    row(18.5, f + 3, '1 2 3 Enter|1|2', true)
+    row(18.5, f + 4, '0|2 .', true)
+  }
+  const wide = { '60': 15, '65': 16, '75': 16, tkl: 18.25, full: 22.5 }[id]
+  return { keys, wide, high: f ? 6.25 : 5 }
 }
 
-const KEYS = layout()
+const BOARDS = new Map<KeyboardLayout, Board>()
+function boardOf(id: KeyboardLayout): Board {
+  let b = BOARDS.get(id)
+  if (!b) {
+    b = board(id)
+    BOARDS.set(id, b)
+  }
+  return b
+}
 
 /** Inputs that take no text: typing on the board still plays while one has focus. */
 const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color'])
@@ -81,10 +119,13 @@ export type KeyboardProps = {
   /** The case's face and the plate (US-07, caseParts.ts); the design's navy aluminum and brass when left out. */
   caseBg?: string
   plateBg?: string
+  /** The layout to draw (US-01); 65% when left out. */
+  layout?: KeyboardLayout
 }
 
-const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ width, onStroke, typing = false, colors, profile, caseBg, plateBg }, ref) {
+const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ width, onStroke, typing = false, colors, profile, caseBg, plateBg, layout = '65' }, ref) {
   const [pressed, setPressed] = useState<Record<string, boolean>>({})
+  const { keys: KEYS, wide: UNITS_WIDE, high: UNITS_HIGH } = boardOf(layout)
   const u = width / (UNITS_WIDE + 1.1)
   const pad = u * 0.55
   const gap = Math.max(1.4, u * 0.055)
@@ -139,7 +180,7 @@ const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ w
       const key = KEYS.find((k) => k.code === code)
       if (key) up(key.id)
     },
-  }), [down, up])
+  }), [down, up, KEYS])
 
   useEffect(() => {
     if (!typing) {
@@ -186,7 +227,7 @@ const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ w
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
     }
-  }, [typing, down, up])
+  }, [typing, down, up, KEYS])
 
   const f1 = (v: number) => Math.round(v * 10) / 10
   const keys = KEYS
@@ -212,6 +253,7 @@ const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ w
       data-alpha={colors?.alpha.top}
       data-case={caseBg}
       data-plate={plateBg}
+      data-layout={layout}
     >
       <div
         className="kb-tilt"
@@ -233,7 +275,7 @@ const Keyboard = forwardRef<KeyboardHandle, KeyboardProps>(function Keyboard({ w
                   left: f1(k.x * u),
                   top: f1(k.y * u),
                   width: f1(k.w * u - gap),
-                  height: f1(u - gap),
+                  height: f1(k.h * u - gap),
                   borderWidth: f1(Math.max(1, u * 0.045)),
                   borderRadius: f1(0.12 * u * 0.45),
                   boxShadow: isDown ? 'none' : `${f1(shadow)}px ${f1(shadow)}px 0 #000`,

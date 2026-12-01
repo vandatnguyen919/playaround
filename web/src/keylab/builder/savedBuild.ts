@@ -54,7 +54,7 @@ export function buildInput(state: BuildState, mods: Mod[], name: string): BuildI
       picked.push({ slug: mod.slug })
     }
   }
-  const input: BuildInput = { name, layout: DEFAULT_LAYOUT, switch: { slug: state.switch, variant: 'stock' }, mods: picked }
+  const input: BuildInput = { name, layout: state.layout ?? DEFAULT_LAYOUT, switch: { slug: state.switch, variant: 'stock' }, mods: picked }
   if (state.keycapSet) {
     input.keycaps = { set: state.keycapSet }
   }

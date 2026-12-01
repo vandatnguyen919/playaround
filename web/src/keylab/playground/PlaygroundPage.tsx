@@ -300,6 +300,7 @@ function Playground({ build }: { build: Build }) {
       colors: set ? keyColors(set.colors) : undefined,
       profile: (build.keycaps?.profile ?? set?.profile) as Profile | undefined,
       ...caseLook(build.case),
+      layout: build.layout,
     }),
     [set, build],
   )

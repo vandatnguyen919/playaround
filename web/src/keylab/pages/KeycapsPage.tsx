@@ -65,7 +65,7 @@ export default function KeycapsPage() {
   const shouldPlay = useRef(false)
   // The saved case (US-07) is heard and drawn here too; the set comes from this page.
   const [saved] = useState(() => loadBuild())
-  const look = useMemo(() => caseLook(saved.case), [saved])
+  const look = useMemo(() => ({ ...caseLook(saved.case), layout: saved.layout }), [saved])
 
   /** Presses one key on the preview that is on screen, which plays the current recipe. */
   const ping = useCallback(() => {

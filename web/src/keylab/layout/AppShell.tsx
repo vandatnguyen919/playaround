@@ -4,6 +4,7 @@ import { useHealth } from '../api/useHealth.ts'
 import { SIGN_IN_URL } from '../api/problem.ts'
 import { CurrentBuild } from '../builder/RecentBuilds.tsx'
 import { useGuestImport } from '../builder/useGuestImport.ts'
+import { useOnboardingGate } from '../onboarding/useOnboardingGate.ts'
 import {
   BuildIcon,
   BuildsIcon,
@@ -67,6 +68,7 @@ export default function AppShell() {
   const health = useHealth()
   const signedIn = health.state === 'ok' && health.health.authenticated
   useGuestImport(signedIn)
+  useOnboardingGate(signedIn)
 
   useEffect(() => {
     document.title = 'KeyLab'

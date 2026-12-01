@@ -1,0 +1,471 @@
+/* Onboarding (US-01): MktOnboarding.dc.html and MktOnboardingMobile.dc.html. */
+
+.ob {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff1c7;
+  color: #000;
+  font-family: 'Archivo', system-ui, -apple-system, sans-serif;
+}
+
+.ob-phone {
+  display: none;
+}
+
+.ob-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ob-head {
+  border-bottom: 3px solid #000;
+  background: #fffdf5;
+}
+
+.ob-head-in {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 16px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ob-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-logo-mark {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #000;
+  background: var(--acc);
+  box-shadow: 3px 3px 0 #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 17px;
+}
+
+.ob-logo-word {
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: -0.05em;
+}
+
+.ob-skip {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 44px;
+}
+
+.ob-main {
+  flex: 1;
+  padding: 48px 40px 72px;
+  display: flex;
+  justify-content: center;
+}
+
+.ob-col {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.ob-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ob-step-name {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ob-progress {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ob-bar {
+  height: 16px;
+  border: 2.5px solid #000;
+  background: #fff;
+}
+
+.ob-bar.done {
+  background: #000;
+}
+
+.ob-bar.current {
+  background: #ffd24d;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.ob-q {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ob-h1 {
+  margin: 0;
+  font-size: 56px;
+  line-height: 52px;
+  font-weight: 900;
+  letter-spacing: -0.055em;
+}
+
+.ob-lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 500;
+}
+
+.ob-opt {
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: #000;
+  background: #fff;
+  border: 3px solid #000;
+  border-radius: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 5px 5px 0 #000;
+  transition: transform 70ms ease, box-shadow 70ms ease;
+}
+
+.ob-opt:hover {
+  background: #fffdf5;
+}
+
+.ob-opt:active {
+  transform: translate(5px, 5px);
+  box-shadow: 0 0 0 #000;
+}
+
+.ob-opt[aria-checked='true'] {
+  background: var(--acc);
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 #000;
+}
+
+.ob-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.ob-bars {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  height: 44px;
+}
+
+.ob-bars span {
+  width: 22px;
+  border: 2.5px solid #000;
+  background: #fff;
+}
+
+.ob-bars span.on {
+  background: #f16b53;
+}
+
+.ob-opt-title {
+  font-size: 22px;
+  line-height: 24px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.ob-opt-desc {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.ob-sounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.ob-sound {
+  position: relative;
+  display: flex;
+}
+
+.ob-sound .ob-opt {
+  flex: 1;
+  padding-right: 76px;
+}
+
+.ob-sound-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-sound-title {
+  font-size: 24px;
+  line-height: 26px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.ob-sound-like {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ob-wave-box {
+  width: 100%;
+  border: 2px solid #000;
+  background: #fffdf5;
+  padding: 4px 6px;
+}
+
+.ob-wave {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+
+.ob-play {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+}
+
+.ob-layouts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kc.ob-layout {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+}
+
+.ob-layout-label {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.ob-layout-keys {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ob-stage {
+  border: 3px solid #000;
+  background: var(--sky);
+  box-shadow: 8px 8px 0 #000;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ob-board {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ob-summary {
+  padding: 2px 8px;
+  border: 2.5px solid #000;
+  background: #fffdf5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ob-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ob-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 3px solid #000;
+}
+
+.ob-foot-go {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kc.primary[aria-disabled='true'] {
+  background: #e6e1d3;
+  color: #3a3a3a;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.kc.ob-ghost {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+
+.kc.ob-ghost:hover {
+  border-color: #000;
+}
+
+@media (max-width: 767px) {
+  .ob-desk {
+    display: none;
+  }
+
+  .ob-phone {
+    display: inline;
+  }
+
+  .ob-head-in {
+    padding: 10px 16px;
+  }
+
+  .ob-skip {
+    font-size: 14px;
+  }
+
+  .ob-main {
+    padding: 12px 16px 18px;
+    flex-direction: column;
+  }
+
+  .ob-col {
+    flex: 1;
+    gap: 14px;
+  }
+
+  .ob-progress {
+    gap: 8px;
+  }
+
+  .ob-bar {
+    height: 12px;
+  }
+
+  .ob-bar.current {
+    box-shadow: none;
+  }
+
+  .ob-q {
+    gap: 14px;
+  }
+
+  .ob-h1 {
+    font-size: 34px;
+    line-height: 34px;
+    letter-spacing: -0.05em;
+  }
+
+  .ob-levels,
+  .ob-sounds {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ob-opt-title {
+    font-size: 19px;
+  }
+
+  .ob-sound .ob-opt {
+    padding-right: 64px;
+  }
+
+  .ob-sound-title {
+    font-size: 19px;
+  }
+
+  .ob-sound-like {
+    font-size: 10px;
+  }
+
+  .ob-wave {
+    height: 26px;
+  }
+
+  .ob-play {
+    right: 12px;
+    top: 12px;
+  }
+
+  .ob-layouts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ob-stage {
+    box-shadow: 5px 5px 0 #000;
+    padding: 14px 8px;
+  }
+
+  .ob-foot {
+    position: sticky;
+    bottom: 0;
+    /* Pinned to the bottom of the screen, as MktOnboardingMobile has it. */
+    margin: auto -16px -18px;
+    padding: 12px 16px 24px;
+    background: #fffdf5;
+    gap: 10px;
+  }
+
+  .ob-foot-go {
+    flex: 1;
+    gap: 10px;
+  }
+
+  .ob-foot-go .kc.primary {
+    flex: 1;
+  }
+}

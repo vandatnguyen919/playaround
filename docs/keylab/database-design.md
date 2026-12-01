@@ -81,6 +81,7 @@ Catalog rows are retired with `is_active = false`, never deleted, so old builds 
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | `users` | `id` uuid PK, `email` citext unique, `handle` citext unique, `display_name`, `avatar_key` | One row per person |
+| `onboarding` (schema `community`) | `user_id` uuid PK (the Keycloak `sub`), `experience` (new, built_one, many), `sound_profile` (deep, poppy, clacky, muted), `layout` ('60', '65', '75', tkl, full), `answered_at` | US-01, ME-06. One row once the member finished or skipped onboarding, so it shows once per account; a skipped question is null (`community/V2__onboarding.sql`) |
 | `auth_identities` | `user_id` FK, `provider`, `provider_uid`, unique (`provider`, `provider_uid`) | Google, Apple, email link; skip if a hosted auth service owns this |
 
 ### Builds

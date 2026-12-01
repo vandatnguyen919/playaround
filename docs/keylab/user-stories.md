@@ -253,9 +253,9 @@ As a new member, I want to answer three questions (experience, sound, layout), s
 
 **Done when**
 
-- [ ] Three steps, each skippable; answers saved with PUT /v1/me/onboarding
-- [ ] The final step opens the builder with the chosen layout and a matching switch
-- [ ] Onboarding shows once per account
+- [x] Three steps, each skippable; answers saved with PUT /v1/me/onboarding
+- [x] The final step opens the builder with the chosen layout and a matching switch
+- [x] Onboarding shows once per account
 
 ## KL3 · Profiles & community
 
