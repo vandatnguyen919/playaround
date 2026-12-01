@@ -90,6 +90,8 @@ class PeopleController {
                 .map((b) -> BuildViews.build(b, ProfileJson.ref(profile), null))
                 .orElse(null));
             body.put("badges", o.badges());
+            // US-19: Try their setup shows while there is a daily driver and the owner allows it.
+            body.put("allowTrySetup", viewProfiles.allowsTrySetup(profile.owner()));
             body.put("publicTabs", ProfileJson.tabs(profile.tabs()));
             body.put("collectionsLocked", visit.own() && collections.hasPrivate(profile.owner()));
         }

@@ -1721,3 +1721,10 @@
   font-weight: 900;
   font-size: 14px;
 }
+
+/* --- Try their setup (US-19) --- */
+
+.pv .kc.pv-try {
+  min-height: 48px;
+  font-size: 15px;
+}

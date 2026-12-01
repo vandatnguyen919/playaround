@@ -46,6 +46,12 @@ public class ViewProfiles {
                     follows.of(viewer, profile.owner()).filter((s) -> s == Follows.Status.ACTIVE).isPresent()));
     }
 
+    /** Whether the owner lets visitors try their setup (US-19). */
+    @Transactional(readOnly = true)
+    public boolean allowsTrySetup(UUID owner) {
+        return profiles.allowsTrySetup(owner);
+    }
+
     @Transactional(readOnly = true)
     public List<Profile> owners(Collection<UUID> owners) {
         return profiles.byOwners(owners);
