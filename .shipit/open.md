@@ -55,6 +55,37 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-11 Share card image of a build (2026-11-30, branch feat/us-11-share-card)
+
+Branched from `main` after PR #79. keylab-api: BLD-08 `GET /v1/builds/{id}/share-image` in
+`builds` (`ShareImages`, domain `ShareCard`/`ShareImage`/`ShareCardPainter`,
+`adapter/out/sharecard/Java2dShareCardPainter`, `ShareImageController`), open to the same
+people as BLD-03. `catalog` gained `CatalogApi.names` (`PartLabels`, `JdbcPartLabels`), which
+US-10's parts list reuses. Web: My builds shows the API's PNG in the Share card column
+(BuildsDesktop) and in a sheet behind a "Share card" button (BuildsMobile), with Save image
+(a download named after the build) and Copy link. This also ticks US-09's "Link preview
+metadata uses the share image". Specs updated: user-stories.md (US-11 and US-09 item 3
+ticked), api-design-v1.md (Async work no longer lists the share image: US-11 says it is drawn
+on the first request; Caching; a US-11 note), openapi-v1.yaml (BLD-08 description, `304`),
+modulith-plan.md, database-design.md (kept in memory, not object storage).
+Verified: BuildsApiTest (2 new: access and caching), ShareCardTest (4), BuildsArchitectureTest,
+CatalogArchitectureTest, ModularityTests; web unit tests (82, `api/builds.test.ts` new),
+`tsc`, lint, `check:api`; new `keylab-share-card.spec.ts`, and `keylab-shared-build.spec.ts`
+now fetches the og:image, with `keylab-builds.spec.ts`, against the local stack; desktop and
+phone screenshots checked against BuildsDesktop and BuildsMobile.
+Left:
+
+- **Fonts on the card are the JVM's sans-serif and monospaced,** not Archivo and Space Mono:
+  only woff2 files are in the repo and Java2D cannot read them. Next action: add the TTFs
+  (both OFL) to `keylab-api` resources if the look matters.
+- **Copy on the card and page not in the design:** "Tap to hear it" stands for
+  "Hear it: [BUILD LINK]" (a full link does not fit); "Share card for {name}" (alt), "The
+  card could not be drawn. Reload to try again.", "This build is private: turn on Public build
+  so friends can open the link."
+- **Kept in memory (256 cards), not in object storage.** Fine for one API instance. Next
+  action: store them when the API runs on more than one instance.
+- **Review.** Next action: open the PR, then update the Notion ticket.
+
 ## US-14 Type on any build in the playground (2026-11-30, PR #79)
 
 Branched from `main` after PR #78. No keylab-api change: BLD-03 and BLD-10 serve it, and
@@ -108,10 +139,7 @@ not touch that page) passed alone, 3 of 3. Next action: if the ModsMobile miss c
 quiet machine, look at it as a flaky test of its own.
 Left:
 
-- **Done when item 3 unticked: the share image does not exist yet.** `og:image` and
-  `twitter:image` point at BLD-08 (`/v1/builds/{id}/share-image`), which US-11 builds, so a
-  preview shows the title and no picture until then. Next action: US-11 builds BLD-08 and ticks
-  this item.
+- **Done when item 3 is ticked by US-11,** which builds BLD-08.
 - **No design for the shared page.** Built from BuildCard (summary) in the site frame, with the
   switch page's hero. Copy is mine: "Shared build", "Hear {name}", "Press any key on your
   keyboard, or tap the keys on the board. Every key plays this build's switch, mods, keycaps and

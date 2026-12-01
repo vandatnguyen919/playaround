@@ -176,6 +176,11 @@ test("a guest opens a public build's link and hears its recipe; a private one is
   expect(html).toContain(`<meta property="og:title" content="${name}" />`)
   expect(html).toMatch(new RegExp(`<meta property="og:image" content="[^"]+/bff/keylab/v1/builds/${pub.id}/share-image" />`))
   expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
+  // The share image itself (BLD-08, US-11) opens for a guest.
+  const image = html.match(/<meta property="og:image" content="([^"]+)" \/>/)?.[1] ?? ''
+  const shareImage = await guest.request.get(new URL(image).pathname)
+  expect(shareImage.status()).toBe(200)
+  expect(shareImage.headers()['content-type']).toBe('image/png')
   const plain = await (await guest.request.get(`${GATEWAY}/keylab/b/${priv.id}`)).text()
   expect(plain).not.toContain('og:image')
   expect(plain).not.toContain(secret)

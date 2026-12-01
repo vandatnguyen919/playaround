@@ -41,6 +41,8 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/v1/sound-recipe").permitAll()
                 // A build's link (BLD-03): public builds for guests; the controller hides private and deleted ones.
                 .requestMatchers(HttpMethod.GET, "/v1/builds/*").permitAll()
+                // Its share card (BLD-08) and parts list (BLD-07), for the same people.
+                .requestMatchers(HttpMethod.GET, "/v1/builds/*/share-image", "/v1/builds/*/parts-list").permitAll()
                 // Content-addressed sound and photo files (US-38): public, like a CDN.
                 .requestMatchers(HttpMethod.GET, "/v1/assets/**").permitAll()
                 // Presigned upload URLs (ADM-04): the signature in the URL is the permission.

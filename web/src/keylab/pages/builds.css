@@ -286,6 +286,11 @@
   font-weight: 700;
 }
 
+.bld-actions {
+  display: flex;
+  gap: 14px;
+}
+
 .bld-type {
   min-height: 56px;
   align-self: flex-start;
@@ -349,6 +354,128 @@
 
 .bld-vis.sticker.pub {
   background: var(--sky);
+}
+
+/* US-11: the Share card (BuildsDesktop's third column, BuildsMobile's sheet). */
+.bld-share {
+  flex: 1 1 340px;
+  min-width: 0;
+  border: var(--bw-thick) solid #000;
+  background: var(--sky);
+  color: #000;
+  padding: 18px;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 7px 7px 0 #000;
+}
+
+.bld .bld-share.desk {
+  display: flex;
+}
+
+.bld-share-h {
+  margin: 0;
+  align-self: flex-start;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+
+.bld-share-img {
+  display: block;
+  width: 296px;
+  max-width: 100%;
+  height: auto;
+  box-shadow: 6px 6px 0 #000;
+}
+
+.bld-share-missing {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bld-share-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bld-share-actions .kc {
+  min-height: 54px;
+  text-decoration: none;
+}
+
+.bld-share-status:empty {
+  display: none;
+}
+
+.bld-share-status {
+  margin: 0;
+  text-align: center;
+}
+
+.bld-share-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.bld-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.bld-sheet-back {
+  flex: 1;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bld-sheet-body {
+  background: var(--bg);
+  border-top: var(--bw-thick) solid #000;
+  padding: 16px 16px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.bld-sheet-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bld-sheet-h {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.bld-sheet .bld-share-actions {
+  gap: 14px;
+}
+
+.bld-sheet .bld-share-actions .kc {
+  min-height: 56px;
 }
 
 @media (max-width: 767px) {
@@ -438,6 +565,19 @@
 
   .bc {
     max-width: none;
+  }
+
+  .bld-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .bld .bld-actions .kc.phone {
+    display: inline-flex;
+  }
+
+  .bld .bld-share.desk {
+    display: none;
   }
 }
 

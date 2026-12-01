@@ -30,7 +30,7 @@ Each screen in the design reads or writes one of these kinds of data. Volume is 
 | Per-key colour overrides, artisan keys | Keycaps studio | User | \~2M rows if stored per key | With each paint |
 | Share links, likes, remixes | My builds & share | User | \~100k rows | Often |
 | Typing test results | Sound playground | User | \~500k rows | Append only |
-| Thumbnails and share-card images | My builds, social previews | Server, on save | \~50k files | On save |
+| Thumbnails and share-card images | My builds, social previews | Server, on first request (US-11) | \~50k files | When the build changes |
 | Behaviour events (keys tested, mods toggled, views) | All screens | Client | Millions of rows | Append only |
 
 ## Storage map
@@ -119,7 +119,7 @@ A saved build is split in two: the choices people search on become columns, and 
 }
 ```
 
-**Versions:** editing autosaves into `builds.draft`, overwritten in place, so slider drags never add rows. Pressing Save build writes a new immutable `build_versions` row and moves `current_version_id`. Share links and typing results point at a version, so a later edit never changes what someone already shared or tested. US-09's link is `/keylab/b/{build id}`, read through BLD-03, and follows the latest save, as a share link with a null `version_id` would; the `share_links` table (slugs, pinned versions, revoking) is not built until a story needs it.
+**Versions:** editing autosaves into `builds.draft`, overwritten in place, so slider drags never add rows. Pressing Save build writes a new immutable `build_versions` row and moves `current_version_id`. Share links and typing results point at a version, so a later edit never changes what someone already shared or tested. US-11's share card is drawn on its first request and kept in the API's memory until the build changes, not yet in object storage; it moves there when one API instance is not enough. US-09's link is `/keylab/b/{build id}`, read through BLD-03, and follows the latest save, as a share link with a null `version_id` would; the `share_links` table (slugs, pinned versions, revoking) is not built until a story needs it.
 
 **Guests:** a person who is not signed in keeps their build in the browser (IndexedDB). On sign-up, the app uploads it as their first saved build.
 

@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import app.keylab.catalog.CatalogApi;
 import app.keylab.catalog.domain.InvalidSoundMix;
 import app.keylab.catalog.domain.OfferedParts;
+import app.keylab.catalog.domain.PartLabels;
 import app.keylab.catalog.domain.SoundMix;
 import app.keylab.catalog.domain.SoundMix.ModPick;
 import app.keylab.catalog.domain.SoundRecipe;
@@ -23,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
  * {@link CatalogApi#review} (US-08): a build's parts must resolve and play,
  * as BLD-10 checks them ({@link ComposeSoundRecipe}), and must be offered
  * today ({@link OfferedParts}). A part that only ever was offered is
- * {@code part_retired}.
+ * {@code part_retired}. {@link CatalogApi#names} (US-10, US-11) names the
+ * parts through {@link PartLabels}.
  */
 @PrimaryPort
 @Service
@@ -31,10 +33,18 @@ public class ReviewBuildParts implements CatalogApi {
 
     private final ComposeSoundRecipe recipes;
     private final OfferedParts offered;
+    private final PartLabels labels;
 
-    ReviewBuildParts(ComposeSoundRecipe recipes, OfferedParts offered) {
+    ReviewBuildParts(ComposeSoundRecipe recipes, OfferedParts offered, PartLabels labels) {
         this.recipes = recipes;
         this.offered = offered;
+        this.labels = labels;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PartNames names(PartsChoice parts) {
+        return labels.names(parts);
     }
 
     @Override
