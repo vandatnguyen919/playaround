@@ -4,6 +4,7 @@ import type { Build } from '../api/builds.ts'
 import { listCommunityBuilds } from '../api/people.ts'
 import { useHealth } from '../api/useHealth.ts'
 import { AuthorLink, LikeButton } from '../profile/LikeParts.tsx'
+import { CollectButton } from '../profile/CollectionParts.tsx'
 import '../profile/likes.css'
 import { toApiProblem, type ApiProblem } from '../api/problem.ts'
 import BuildCard from '../builder/BuildCard.tsx'
@@ -73,7 +74,10 @@ export default function CommunityGallery() {
               </Link>
               <div className="ld-gal-foot">
                 <AuthorLink owner={b.owner} />
-                <LikeButton build={b} signedIn={signedIn} onBuild={replace} />
+                <span className="ld-gal-acts">
+                  <CollectButton target={{ kind: 'build', id: b.id }} name={b.name} />
+                  <LikeButton build={b} signedIn={signedIn} onBuild={replace} />
+                </span>
               </div>
             </li>
           ))}

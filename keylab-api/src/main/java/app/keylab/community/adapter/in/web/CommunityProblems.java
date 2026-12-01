@@ -4,7 +4,11 @@ import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import app.keylab.community.domain.AlreadyCollected;
 import app.keylab.community.domain.BuildNotFound;
+import app.keylab.community.domain.CollectionChangedMeanwhile;
+import app.keylab.community.domain.CollectionNotFound;
+import app.keylab.community.domain.InvalidCollection;
 import app.keylab.community.domain.CannotFollowSelf;
 import app.keylab.community.domain.CommunityException;
 import app.keylab.community.domain.UserNotFound;
@@ -54,6 +58,14 @@ class CommunityProblems {
                     "There is no one at @" + missing.username() + ".");
             case BuildNotFound missing -> ApiProblem.of(ProblemTypes.NOT_FOUND, "build_not_found",
                     "Build not found");
+            case InvalidCollection invalid -> ApiProblem.validation(invalid.violations().stream()
+                .map((v) -> new FieldError(v.pointer(), v.code(), v.message()))
+                .toList());
+            case CollectionNotFound missing -> ApiProblem.of(ProblemTypes.NOT_FOUND, "collection_not_found",
+                    "Collection not found");
+            case AlreadyCollected again -> ApiProblem.of(ProblemTypes.CONFLICT, "already_in_collection",
+                    "Already in this collection");
+            case CollectionChangedMeanwhile changed -> ApiProblem.of(ProblemTypes.PRECONDITION_FAILED);
             case CannotFollowSelf self -> ApiProblem.of(ProblemTypes.CONFLICT, "cannot_follow_self",
                     "You can't follow yourself");
             default -> {

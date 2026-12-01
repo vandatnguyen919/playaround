@@ -269,3 +269,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ld-gal-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

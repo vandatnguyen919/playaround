@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import type { Build } from '../api/builds.ts'
 import { usePartNames } from '../builder/usePartNames.ts'
 import { AuthorLink } from './LikeParts.tsx'
+import { CollectButton } from './CollectionParts.tsx'
 import { ListProblem, LoadMore, type Listed } from './ProfileLists.tsx'
 import { EmptyPanel, ProfileBuild } from './ProfileSections.tsx'
 import './likes.css'
@@ -34,6 +35,7 @@ export function LikedPanel({ list, onMore, empty }: { list: Listed<Build>; onMor
               foot={
                 <div className="lk-foot">
                   <AuthorLink owner={b.owner} />
+                  <CollectButton target={{ kind: 'build', id: b.id }} name={b.name} />
                 </div>
               }
             />

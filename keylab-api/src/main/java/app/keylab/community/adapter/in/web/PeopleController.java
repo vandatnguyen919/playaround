@@ -20,6 +20,19 @@ import app.keylab.community.query.CollectionsView;
 import app.keylab.community.query.CommunityGallery;
 import app.keylab.community.query.LikesView;
 import app.keylab.community.application.LikeBuilds;
+import app.keylab.community.application.KeepCollections;
+import app.keylab.community.domain.CollectionFields;
+import app.keylab.shared.concurrency.ETags;
+import app.keylab.shared.concurrency.IfMatch;
+import app.keylab.shared.idempotency.IdempotencyKeys;
+import app.keylab.shared.idempotency.IdempotencyKeys.Stored;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import app.keylab.community.query.FollowsView;
 import app.keylab.community.application.FollowPeople;
 import app.keylab.community.domain.Follows;
@@ -67,10 +80,17 @@ class PeopleController {
     private final CommunityGallery gallery;
     private final LikesView likesView;
     private final LikeBuilds likeBuilds;
+    private final KeepCollections keepCollections;
+    private final IdempotencyKeys idempotencyKeys;
+    private final JsonMapper json;
 
     PeopleController(ViewProfiles viewProfiles, ProfileOverview overview, ProfileBuilds builds,
             CollectionsView collections, ActivityFeed activity, FollowsView followsView, FollowPeople followPeople,
-            CommunityGallery gallery, LikesView likesView, LikeBuilds likeBuilds) {
+            CommunityGallery gallery, LikesView likesView, LikeBuilds likeBuilds, KeepCollections keepCollections,
+            IdempotencyKeys idempotencyKeys, JsonMapper json) {
+        this.keepCollections = keepCollections;
+        this.idempotencyKeys = idempotencyKeys;
+        this.json = json;
         this.gallery = gallery;
         this.likesView = likesView;
         this.likeBuilds = likeBuilds;
@@ -267,7 +287,101 @@ class PeopleController {
                 .map((p) -> !restricted(p, viewer))
                 .orElse(false))
             .orElseThrow(PeopleController::collectionNotFound);
-        return ResponseEntity.ok().cacheControl(NO_STORE).body(collectionViews(List.of(row), viewer).apply(row));
+        return ResponseEntity.ok().cacheControl(NO_STORE).eTag(ETags.of(row.version()))
+            .body(collectionViews(List.of(row), viewer).apply(row));
+    }
+
+    /**
+     * SOC-10 (US-22): a new collection, private unless asked. A replay of the
+     * same Idempotency-Key within 24 h answers as the first request did.
+     */
+    @PostMapping(path = "/v1/me/collections", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<String> createCollection(@RequestBody JsonNode body,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID owner = viewer(jwt);
+        if (body == null || !body.isObject()) {
+            throw ApiProblem.of(ProblemTypes.BAD_REQUEST, "invalid_body", "Send a JSON object");
+        }
+        Stored result = idempotencyKeys.execute("collections:" + owner, idempotencyKey,
+                IdempotencyKeys.hash(json.writeValueAsString(body)), () -> {
+                    UUID id = keepCollections.create(owner, new CollectionFields(text(body, "name"),
+                            text(body, "description"), body.has("visibility") ? text(body, "visibility") : "private"));
+                    return new Stored(201, "/v1/collections/" + id, json.writeValueAsString(ownCollection(id, owner)));
+                });
+        return ResponseEntity.status(result.status()).cacheControl(NO_STORE).contentType(MediaType.APPLICATION_JSON)
+            .location(java.net.URI.create(result.location())).body(result.body());
+    }
+
+    /** SOC-10: rename, describe or change visibility, as a JSON Merge Patch with If-Match. */
+    @PatchMapping(path = "/v1/collections/{id}", consumes = "application/merge-patch+json")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Map<String, Object>> editCollection(@PathVariable String id, @RequestBody JsonNode patch,
+            @RequestHeader(name = "If-Match", required = false) String ifMatch, @AuthenticationPrincipal Jwt jwt) {
+        UUID owner = viewer(jwt);
+        UUID collection = parseId(id).orElseThrow(PeopleController::collectionNotFound);
+        if (patch == null || !patch.isObject()) {
+            throw ApiProblem.of(ProblemTypes.BAD_REQUEST, "invalid_body", "Send a JSON Merge Patch object");
+        }
+        keepCollections.edit(owner, collection, (version) -> IfMatch.check(ifMatch, ETags.of(version)),
+                (now) -> new CollectionFields(patch.has("name") ? text(patch, "name") : now.name(),
+                        patch.has("description") ? text(patch, "description") : now.description(),
+                        patch.has("visibility") ? text(patch, "visibility") : now.visibility()));
+        CollectionsView.Row row = collections.get(collection, owner).orElseThrow(PeopleController::collectionNotFound);
+        return ResponseEntity.ok().cacheControl(NO_STORE).eTag(ETags.of(row.version()))
+            .body(collectionViews(List.of(row), owner).apply(row));
+    }
+
+    /** SOC-10: delete a collection with its items. */
+    @DeleteMapping("/v1/collections/{id}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> deleteCollection(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+        UUID collection = parseId(id).orElseThrow(PeopleController::collectionNotFound);
+        keepCollections.delete(viewer(jwt), collection);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** SOC-10: add a build (targetId is its id) or a switch (targetId is its slug). */
+    @PostMapping(path = "/v1/collections/{id}/items", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Map<String, Object>> addItem(@PathVariable String id, @RequestBody JsonNode body,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID owner = viewer(jwt);
+        UUID collection = parseId(id).orElseThrow(PeopleController::collectionNotFound);
+        String kind = body == null ? null : text(body, "kind");
+        app.keylab.community.domain.Collections.Kind which = "build".equals(kind) ? app.keylab.community.domain.Collections.Kind.BUILD
+                : "switch".equals(kind) ? app.keylab.community.domain.Collections.Kind.SWITCH : null;
+        if (which == null) {
+            throw ApiProblem.validation(List.of(new app.keylab.shared.problem.FieldError("/kind", "invalid",
+                    "kind is build or switch")));
+        }
+        UUID item = keepCollections.add(owner, collection, which, text(body, "targetId"));
+        return ResponseEntity.created(java.net.URI.create("/v1/collections/" + collection + "/items/" + item))
+            .cacheControl(NO_STORE)
+            .body(ownCollection(collection, owner));
+    }
+
+    /** SOC-10: take an item out; one that is gone already is fine. */
+    @DeleteMapping("/v1/collections/{id}/items/{item_id}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> removeItem(@PathVariable String id, @PathVariable("item_id") String itemId,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID collection = parseId(id).orElseThrow(PeopleController::collectionNotFound);
+        UUID owner = viewer(jwt);
+        parseId(itemId).ifPresentOrElse((item) -> keepCollections.remove(owner, collection, item),
+                () -> keepCollections.remove(owner, collection, new UUID(0, 0)));
+        return ResponseEntity.noContent().build();
+    }
+
+    private Map<String, Object> ownCollection(UUID id, UUID owner) {
+        CollectionsView.Row row = collections.get(id, owner).orElseThrow(PeopleController::collectionNotFound);
+        return collectionViews(List.of(row), owner).apply(row);
+    }
+
+    private static String text(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : value.isString() ? value.asString() : value.toString();
     }
 
     /** SOC-06: the timeline, newest first. Entries whose target the viewer may no longer see drop out. */

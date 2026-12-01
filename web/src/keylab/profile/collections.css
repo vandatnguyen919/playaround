@@ -1,0 +1,89 @@
+/* US-22: the Collect dialog and the owner's collection tools. */
+
+.cl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 3px solid #000;
+  background: #fff;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+
+.cl-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: #f16b53;
+}
+
+.cl-name {
+  flex: 1;
+  font-weight: 800;
+}
+
+.cl-skel {
+  display: block;
+  height: 120px;
+}
+
+.cl-new {
+  display: flex;
+  gap: 8px;
+}
+
+.cl-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 8px 10px;
+  border: 3px solid #000;
+  background: #fff;
+}
+
+.cl-input:focus-visible {
+  outline: 3px solid #f16b53;
+  outline-offset: 2px;
+}
+
+.cl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cl-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.cl-item {
+  position: relative;
+  display: flex;
+}
+
+.cl-item-x {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+}
+
+.pv-newcol {
+  min-height: 168px;
+}
+
+.lib-grid > li > [data-testid='collect'] {
+  margin-top: 8px;
+  align-self: flex-start;
+}
