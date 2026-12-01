@@ -239,9 +239,9 @@ As a guest who signs up, I want the build I made as a guest to be kept.
 
 **Done when**
 
-- [ ] Up to 3 guest builds in local storage are imported after the first sign-in
-- [ ] Imported builds start private
-- [ ] Local copies cleared only after the import succeeds
+- [x] Up to 3 guest builds in local storage are imported after the first sign-in
+- [x] Imported builds start private
+- [x] Local copies cleared only after the import succeeds
 
 ### US-01 · Onboarding: experience, sound, layout
 

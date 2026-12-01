@@ -80,7 +80,10 @@ export default function BuildsPage() {
     load().then((data) => {
       if (!active || !data || !arrived?.saved) return
       const saved = data.find((b) => b.id === arrived.saved)
-      if (saved) setStatus(`${saved.name} saved`)
+      if (!saved) return
+      // Also when My builds was already open as guest builds were imported (US-13).
+      setSelectedId(saved.id)
+      setStatus(`${saved.name} saved`)
     })
     return () => {
       active = false

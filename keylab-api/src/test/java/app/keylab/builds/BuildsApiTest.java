@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -533,6 +534,59 @@ class BuildsApiTest extends IntegrationTest {
                 .content("{ \"visibility\": \"private\" }"))
             .andExpect(status().isOk());
         mvc.perform(get(location + "/share-image")).andExpect(status().isNotFound());
+    }
+
+    // --- US-13 guest builds (BLD-09) -------------------------------------------------------
+
+    static final String IMPORTS = MY_BUILDS + "/imports";
+
+    @Test
+    void guestBuildsAreSavedPrivateAllAtOnceAndAReplaySavesNothingNew() throws Exception {
+        String body = "{ \"builds\": [ %s, %s ] }".formatted(nightThock("public"),
+                nightThock(null).replace("Night Thock 65", "Second guest build"));
+        String key = UUID.randomUUID().toString();
+        MvcResult imported = mvc.perform(asMember(post(IMPORTS)).contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", key).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Location", MY_BUILDS))
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].name").value("Night Thock 65"))
+            // Asked public as a guest, saved private all the same.
+            .andExpect(jsonPath("$[0].visibility").value("private"))
+            .andExpect(jsonPath("$[1].name").value("Second guest build"))
+            .andExpect(jsonPath("$[1].visibility").value("private"))
+            .andExpect(jsonPath("$[0].switch.slug").value(switchSlug))
+            .andReturn();
+
+        mvc.perform(asMember(post(IMPORTS)).contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", key).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(content().string(imported.getResponse().getContentAsString()));
+        mvc.perform(asMember(get(MY_BUILDS)))
+            .andExpect(jsonPath("$.data.length()").value(2));
+    }
+
+    @Test
+    void oneBadGuestBuildSavesNoneAndNamesItsFields() throws Exception {
+        String bad = nightThock(null).replace(switchSlug, "no-such-switch").replace("Night Thock 65", " ");
+        mvc.perform(asMember(post(IMPORTS)).contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"builds\": [ %s, %s ] }".formatted(nightThock(null), bad)))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.errors[?(@.pointer == '/builds/1/name')].code").value("required"))
+            .andExpect(jsonPath("$.errors[?(@.pointer == '/builds/1/switch/slug')].code").value("part_not_found"));
+        mvc.perform(asMember(get(MY_BUILDS))).andExpect(jsonPath("$.data.length()").value(0));
+
+        String four = "{ \"builds\": [ %s, %s, %s, %s ] }".formatted(nightThock(null), nightThock(null),
+                nightThock(null), nightThock(null));
+        mvc.perform(asMember(post(IMPORTS)).contentType(MediaType.APPLICATION_JSON).content(four))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.errors[0].pointer").value("/builds"))
+            .andExpect(jsonPath("$.errors[0].code").value("too_many"));
+        mvc.perform(asMember(post(IMPORTS)).contentType(MediaType.APPLICATION_JSON).content("{ \"builds\": [] }"))
+            .andExpect(status().isUnprocessableContent());
+        mvc.perform(post(IMPORTS).contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"builds\": [ %s ] }".formatted(nightThock(null))))
+            .andExpect(status().isUnauthorized());
     }
 
     // --- US-10 parts list (BLD-07) ---------------------------------------------------------
