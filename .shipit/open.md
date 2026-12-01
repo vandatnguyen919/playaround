@@ -55,9 +55,10 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
-## US-24 Edit name, username, bio, location and links (2026-12-01, stacked on PR #83, no PR yet)
+## US-24 Edit name, username, bio, location and links (2026-12-01, PR pending)
 
-KL3's first story, on `feat/us-24-edit-profile` (from `feat/us-01-onboarding`).
+KL3's first story, on `feat/us-24-edit-profile`, branched from `main` after phase 2 (PRs #80 to #84)
+landed.
 keylab-api: `community` goes ports and adapters from here (`domain/Profile`, `Usernames`,
 `ProfileRules`, port `Profiles`; `application/OpenProfile`, `EditProfile`, `CheckUsername`;
 `adapter/in/web/ProfileController`, `CommunityProblems`; `adapter/out/persistence/JdbcProfiles`;
