@@ -199,9 +199,23 @@ not inside a story.
 - `community`: its first story was US-01 (onboarding), built thin in
   `community/onboarding/` (`OnboardingController` -> `Onboarding` -> JDBC,
   table `community.onboarding`): answers with no rules beyond their choices.
-  Profiles, follows and likes (US-16 on) decide whether the rest goes ports and
-  adapters; `adapter/in/events` listens to `BuildPublished` and
-  `BuildWithdrawn` (timeline, daily-driver pin); publishes `UserFollowed`.
+  Profiles (US-24) have real rules (username shape and uniqueness, field
+  limits, the daily-driver pin to come), so from US-24 the module goes ports
+  and adapters beside the thin onboarding slice, checked by
+  `CommunityArchitectureTest`:
+
+      community/
+        domain/        Profile (aggregate), ProfileFields, Links, Usernames,
+                       ProfileRules, UsernameProblem, Profiles (port),
+                       InvalidProfile, UsernameTaken, ProfileChangedMeanwhile
+        application/   OpenProfile (ME-01, makes the profile on first use),
+                       EditProfile (ME-02), CheckUsername (ME-03)
+        adapter/in/web/          ProfileController, ProfileJson, CommunityProblems
+        adapter/out/persistence/ JdbcProfiles: community.profiles
+        onboarding/    US-01, thin
+
+  Next: `adapter/in/events` listens to `BuildPublished` and `BuildWithdrawn`
+  (timeline, daily-driver pin); publishes `UserFollowed`.
 - `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.
 - `billing`: ports and adapters; `adapter/out/provider` for the payment

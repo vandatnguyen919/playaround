@@ -271,9 +271,9 @@ As a member, I want to edit my name, username (checked as I type), bio, location
 
 **Done when**
 
-- [ ] Live username availability check; taken returns 409 username_taken
-- [ ] Inline 422 errors per field (name ≤ 40, username 3–20, bio ≤ 160, valid URLs)
-- [ ] Save returns to My profile with the saved toast
+- [x] Live username availability check; taken returns 409 username_taken
+- [x] Inline 422 errors per field (name ≤ 40, username 3–20, bio ≤ 160, valid URLs)
+- [x] Save returns to My profile with the saved toast
 
 ### US-26 · Choose daily driver and public tabs
 

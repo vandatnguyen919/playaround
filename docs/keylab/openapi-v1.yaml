@@ -945,11 +945,14 @@ paths:
       tags:
       - Me
       summary: My profile
-      description: '**ME-01** · access: Member · stories: US-16 · module: `community`'
+      description: '**ME-01** · access: Member · stories: US-16, US-24 · module: `community`.
+        The first call makes the profile from the Keycloak name and username. Until US-16, only the
+        header fields, links and roles are filled.'
       x-endpoint-id: ME-01
       x-module: community
       x-stories:
       - US-16
+      - US-24
       x-required-role: keylab-user
       responses:
         '200':
@@ -4853,10 +4856,14 @@ components:
         - roles
     ProfilePatch:
       type: object
-      description: JSON Merge Patch.
+      description: 'JSON Merge Patch: null removes a field (bio, location and links become empty). A
+        taken username is 409 `username_taken` with an `errors` entry for `/username`; every other bad
+        field is in one 422. `dailyDriverBuildId` and `publicTabs` answer 422 `not_editable_yet` until
+        US-26.'
       properties:
         displayName:
           type: string
+          minLength: 1
           maxLength: 40
         username:
           type: string
@@ -4864,21 +4871,44 @@ components:
           maxLength: 20
           pattern: ^[a-z0-9._]+$
         bio:
-          type: string
+          type:
+          - string
+          - 'null'
           maxLength: 160
         location:
-          type: string
+          type:
+          - string
+          - 'null'
+          maxLength: 40
         links:
-          type: object
+          type:
+          - object
+          - 'null'
           properties:
             website:
-              type: string
+              type:
+              - string
+              - 'null'
+              maxLength: 200
+              description: http or https URL with a domain.
             youtube:
-              type: string
+              type:
+              - string
+              - 'null'
+              pattern: ^[A-Za-z0-9._-]{3,30}$
+              description: The handle, without youtube.com/@.
             instagram:
-              type: string
+              type:
+              - string
+              - 'null'
+              pattern: ^[A-Za-z0-9._]{1,30}$
+              description: The handle, without instagram.com/.
             discord:
-              type: string
+              type:
+              - string
+              - 'null'
+              pattern: ^[a-z0-9._]{2,32}$
+          additionalProperties: false
         dailyDriverBuildId:
           type:
           - string
@@ -4886,6 +4916,7 @@ components:
           format: uuid
         publicTabs:
           $ref: '#/components/schemas/PublicTabs'
+      additionalProperties: false
     UsernameAvailability:
       type: object
       properties:
