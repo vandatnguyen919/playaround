@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { getMe, updateProfile, type Me } from '../api/profile.ts'
+import { getMe, removeAvatar, updateProfile, uploadAvatar, type Me } from '../api/profile.ts'
 import { listMyBuilds, type Build } from '../api/builds.ts'
 import { usePartNames } from '../builder/usePartNames.ts'
 import { toApiProblem } from '../api/problem.ts'
@@ -28,16 +28,31 @@ import {
 } from './profileForm.ts'
 import { useUsernameCheck } from './useUsernameCheck.ts'
 import { DailyDriverCard, PublicTabsCard } from './PinsSections.tsx'
+import AvatarCard, { type Shown } from './AvatarCard.tsx'
+import { cropOf, MIN_PX, type View } from './avatarCrop.ts'
 import './profile.css'
 
 // Edit profile (US-24), from EditProfileDesktop and EditProfileMobile: name,
 // username with a live check, bio, location and links, with a preview of the
-// header, and the daily driver and public tabs (US-26). The avatar (US-25)
-// is added by its story. Save sends only what changed (ME-02) and returns to
-// My profile with the saved toast.
+// header, the avatar with its crop and colour (US-25), and the daily driver
+// and public tabs (US-26). Save sends only what changed (ME-02, then the
+// avatar through ME-04 or ME-05) and returns to My profile with the saved
+// toast.
 
 const PROFILE = '/keylab/profile'
 const CANT_SAVE = 'Can’t save yet'
+const FRAME = { desktop: 180, phone: 160 }
+const NO_VIEW: View = { zoom: 100, ox: 0, oy: 0 }
+
+/** The picked file's size, or null when the browser cannot read it as an image. */
+function imageSize(src: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
 
 type Loaded = { me: Me; etag: string; saved: ProfileForm; savedPins: Pins }
 
@@ -109,6 +124,11 @@ export default function EditProfilePage() {
   const [pinError, setPinError] = useState<string | null>(null)
   const [builds, setBuilds] = useState<Build[] | null>(null)
   const names = usePartNames(builds ?? [])
+  const [phone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches)
+  const [shown, setShown] = useState<Shown>(null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [dropAvatar, setDropAvatar] = useState(false)
+  const [view, setView] = useState<View>(NO_VIEW)
 
   useEffect(() => {
     document.title = 'Edit profile · KeyLab'
@@ -122,6 +142,7 @@ export default function EditProfilePage() {
         setLoaded({ me, etag, saved, savedPins })
         setForm(saved)
         setPins(savedPins)
+        setShown(me.avatarUrl ? { src: me.avatarUrl, img: { width: MIN_PX, height: MIN_PX } } : null)
       })
       .catch((error: unknown) => setLoadError(toApiProblem(error).userMessage))
   }, [])
@@ -179,7 +200,8 @@ export default function EditProfilePage() {
   const show = (field: FormField) =>
     !!errors[field] && (tried || !!touched[field] || !!serverErrors[field] || (field === 'user' && check.state === 'taken'))
   const patchNow = () => ({ ...patchOf(loaded.saved, form), ...pinsPatchOf(loaded.savedPins, pins) })
-  const dirty = Object.keys(patchNow()).length > 0
+  const dirty = Object.keys(patchNow()).length > 0 || avatarFile !== null || dropAvatar
+  const frame = phone ? FRAME.phone : FRAME.desktop
 
   const set = (field: FormField) => (event: { target: { value: string } }) => {
     const value = cleanInput(field, event.target.value)
@@ -204,14 +226,22 @@ export default function EditProfilePage() {
       return
     }
     const patch = patchNow()
-    if (Object.keys(patch).length === 0) {
+    if (Object.keys(patch).length === 0 && !avatarFile && !dropAvatar) {
       navigate(PROFILE)
       return
     }
     setSaving(true)
     setNotice(null)
     try {
-      await updateProfile(patch, loaded.etag)
+      if (Object.keys(patch).length > 0) {
+        await updateProfile(patch, loaded.etag)
+      }
+      // The avatar goes after ME-02: it moves the profile's version, which ME-02's If-Match names.
+      if (avatarFile && shown) {
+        await uploadAvatar(avatarFile, cropOf(shown.img, view, frame))
+      } else if (dropAvatar) {
+        await removeAvatar()
+      }
       navigate(PROFILE, { state: { saved: true } })
     } catch (error) {
       const problem = toApiProblem(error)
@@ -224,6 +254,11 @@ export default function EditProfilePage() {
       }
       setSaving(false)
       const pinProblem = problem.fieldErrors.dailyDriverBuildId
+      const photoProblem = problem.fieldErrors.uploadId ?? problem.fieldErrors.crop
+      if (photoProblem) {
+        setNotice({ kind: 'error', title: 'Couldn’t save your photo', body: photoProblem })
+        return
+      }
       if (pinProblem) {
         setPinError(pinProblem)
       }
@@ -301,6 +336,45 @@ export default function EditProfilePage() {
 
       <div className="ep-body">
         <div className="ep-cards">
+          <AvatarCard
+            phone={phone}
+            shown={shown}
+            view={view}
+            initials={initialsOf(form.name)}
+            color={pins.avatarColor}
+            onView={setView}
+            onColor={(hex) => setPins((before) => (before ? { ...before, avatarColor: hex } : before))}
+            onRemove={() => {
+              setShown(null)
+              setAvatarFile(null)
+              setView(NO_VIEW)
+              setDropAvatar(!!loaded.me.avatarUrl)
+            }}
+            onPick={async (file) => {
+              if (!/^image\/(png|jpeg)$/.test(file.type)) {
+                setNotice({ kind: 'error', title: 'That file won’t work', body: 'Use a PNG or JPG image.' })
+                return
+              }
+              const src = URL.createObjectURL(file)
+              const size = await imageSize(src)
+              if (!size) {
+                setNotice({ kind: 'error', title: 'That file won’t work', body: 'Use a PNG or JPG image.' })
+                return
+              }
+              if (size.width < MIN_PX || size.height < MIN_PX) {
+                setNotice({
+                  kind: 'error',
+                  title: 'That photo is too small',
+                  body: `It is ${size.width} × ${size.height} px. Use one at least ${MIN_PX} × ${MIN_PX} px.`,
+                })
+                return
+              }
+              setShown({ src, img: size })
+              setAvatarFile(file)
+              setDropAvatar(false)
+              setView(NO_VIEW)
+            }}
+          />
           <section aria-labelledby="ba-h" className="card ep-card">
             <h2 id="ba-h" className="h2">
               About you
@@ -432,7 +506,12 @@ export default function EditProfilePage() {
                   location: form.loc,
                   joined: joinedLabel(loaded.me.joinedAt),
                   initials: initialsOf(form.name),
-                  avatarColor: loaded.me.avatarColor ?? '#FFD24D',
+                  avatarColor: pins.avatarColor,
+                  avatar: shown
+                    ? avatarFile
+                      ? { src: shown.src, crop: { ...cropOf(shown.img, view, frame), ...shown.img } }
+                      : { src: shown.src }
+                    : null,
                 }}
                 actions={
                   <>

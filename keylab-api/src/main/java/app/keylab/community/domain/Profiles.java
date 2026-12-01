@@ -33,4 +33,7 @@ public interface Profiles {
 
     /** Unpins the build if it is the owner's daily driver; the profile's version moves then. */
     void clearPin(UUID owner, UUID buildId);
+
+    /** Sets the uploaded avatar, or none (initials) for null; the profile's version moves. */
+    void saveAvatar(UUID owner, Avatar avatar);
 }

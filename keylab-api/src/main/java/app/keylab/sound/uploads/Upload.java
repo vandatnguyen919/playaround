@@ -22,7 +22,7 @@ public record Upload(
         Instant expiresAt) {
 
     public enum Purpose {
-        sound, switch_photo
+        sound, switch_photo, avatar
     }
 
     public enum Status {

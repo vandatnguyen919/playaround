@@ -32,7 +32,8 @@ import org.springframework.web.bind.annotation.RestController;
  * URL from an ADM-04 ticket. The signature is the permission, as with an
  * object store, so it needs no token.</li>
  * <li>{@code GET /v1/assets/sounds/<sha256>.wav} and
- * {@code /v1/assets/photos/<sha256>.png|jpg}: content-addressed files, public
+ * {@code /v1/assets/photos/<sha256>.png|jpg} and {@code /v1/assets/avatars/<sha256>.png} (US-25):
+ * content-addressed files, public
  * and cached for a year, since they never change.</li>
  * </ul>
  */
@@ -42,7 +43,7 @@ class FileController {
     private static final Pattern ASSET = Pattern.compile("([0-9a-f]{64})\\.(wav|png|jpg)");
     private static final Map<String, MediaType> TYPES = Map.of("wav", MediaType.parseMediaType("audio/wav"),
             "png", MediaType.IMAGE_PNG, "jpg", MediaType.IMAGE_JPEG);
-    private static final Map<String, String> KINDS = Map.of("sounds", "wav", "photos", "png|jpg");
+    private static final Map<String, String> KINDS = Map.of("sounds", "wav", "photos", "png|jpg", "avatars", "png");
 
     private final Uploads uploads;
     private final BlobStore blobs;

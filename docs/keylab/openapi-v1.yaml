@@ -1090,12 +1090,20 @@ paths:
       tags:
       - Me
       summary: Get a presigned avatar upload URL
-      description: '**ME-04** · access: Member · stories: US-25 · module: `community`'
+      description: '**ME-04** · access: Member · stories: US-25 · module: `community`. PNG or JPG
+        under 10 MB; another type is 422 `unsupported_content_type`. The upload is kept by the `sound`
+        module, which owns uploads, and only the member who asked may use it.'
       x-endpoint-id: ME-04
       x-module: community
       x-stories:
       - US-25
       x-required-role: keylab-user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvatarUploadRequest'
       responses:
         '201':
           description: Created
@@ -1120,7 +1128,11 @@ paths:
       tags:
       - Me
       summary: Set the uploaded avatar with its crop
-      description: '**ME-04** · access: Member · stories: US-25 · module: `community`'
+      description: '**ME-04** · access: Member · stories: US-25 · module: `community`. The crop is a
+        square of the original image, at least 400 px and inside it (else 422 `crop_outside_image`
+        at `/crop`). The image must be at least 400 × 400 px (422 `image_too_small`); the server cuts
+        the crop, scales it to 400 px and stores a PNG under `/v1/assets/avatars/`. An upload is used
+        once.'
       x-endpoint-id: ME-04
       x-module: community
       x-stories:
@@ -4917,6 +4929,15 @@ components:
           format: uuid
         publicTabs:
           $ref: '#/components/schemas/PublicTabs'
+        avatarColor:
+          type: string
+          description: The colour behind the initials (US-25), one of the five swatches.
+          enum:
+          - '#FFD24D'
+          - '#C6F079'
+          - '#99D6FF'
+          - '#F16B53'
+          - '#FFFDF5'
       additionalProperties: false
     UsernameAvailability:
       type: object
@@ -4954,6 +4975,22 @@ components:
       - uploadId
       - url
       - expiresAt
+    AvatarUploadRequest:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum:
+          - image/png
+          - image/jpeg
+        bytes:
+          type: integer
+          maximum: 10485760
+        fileName:
+          type: string
+          maxLength: 120
+      required:
+      - contentType
     AvatarSet:
       type: object
       properties:

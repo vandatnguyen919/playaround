@@ -5,9 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import app.keylab.community.application.ChangeAvatar;
 import app.keylab.community.application.CheckUsername;
 import app.keylab.community.application.EditProfile;
 import app.keylab.community.application.OpenProfile;
+import app.keylab.community.domain.Avatar;
+import app.keylab.community.domain.AvatarImages;
 import app.keylab.community.domain.Profile;
 import app.keylab.community.query.ProfileBuilds;
 import app.keylab.shared.UserId;
@@ -15,6 +18,7 @@ import app.keylab.shared.concurrency.ETags;
 import app.keylab.shared.concurrency.IfMatch;
 import app.keylab.shared.patch.JsonMergePatch;
 import app.keylab.shared.problem.ApiProblem;
+import app.keylab.shared.problem.FieldError;
 import app.keylab.shared.problem.ProblemTypes;
 import app.keylab.shared.security.Roles;
 
@@ -23,9 +27,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,10 +57,12 @@ class ProfileController {
     private final EditProfile editProfile;
     private final CheckUsername checkUsername;
     private final ProfileBuilds profileBuilds;
+    private final ChangeAvatar changeAvatar;
     private final JsonMapper json;
 
     ProfileController(OpenProfile openProfile, EditProfile editProfile, CheckUsername checkUsername,
-            ProfileBuilds profileBuilds, JsonMapper json) {
+            ProfileBuilds profileBuilds, ChangeAvatar changeAvatar, JsonMapper json) {
+        this.changeAvatar = changeAvatar;
         this.profileBuilds = profileBuilds;
         this.openProfile = openProfile;
         this.editProfile = editProfile;
@@ -81,6 +90,62 @@ class ProfileController {
                     return ProfileJson.read(JsonMergePatch.apply(ProfileJson.editable(current, json), patch));
                 });
         return answer(profile, jwt);
+    }
+
+    /** ME-04 (US-25): a presigned upload for a new avatar, PNG or JPG. */
+    @PostMapping("/v1/me/avatar/uploads")
+    ResponseEntity<AvatarImages.Ticket> avatarUpload(@RequestBody(required = false) JsonNode body,
+            @AuthenticationPrincipal Jwt jwt) {
+        JsonNode b = body == null ? json.createObjectNode() : body;
+        String contentType = b.path("contentType").isString() ? b.path("contentType").asString() : null;
+        Long bytes = b.path("bytes").isNumber() ? b.path("bytes").asLong() : null;
+        String fileName = b.path("fileName").isString() ? b.path("fileName").asString() : null;
+        AvatarImages.Ticket ticket = changeAvatar.upload(member(jwt), contentType, bytes, fileName);
+        return ResponseEntity.created(java.net.URI.create("/v1/uploads/" + ticket.uploadId()))
+            .cacheControl(PRIVATE)
+            .body(ticket);
+    }
+
+    /** ME-04 (US-25): the received upload becomes the avatar, cut to its crop. */
+    @PutMapping("/v1/me/avatar")
+    ResponseEntity<Map<String, Object>> setAvatar(@RequestBody JsonNode body, @AuthenticationPrincipal Jwt jwt) {
+        List<FieldError> wrong = new java.util.ArrayList<>();
+        UUID uploadId = null;
+        JsonNode upload = body == null ? null : body.get("uploadId");
+        try {
+            uploadId = upload != null && upload.isString() ? UUID.fromString(upload.asString()) : null;
+        }
+        catch (IllegalArgumentException ex) {
+            // Reported below.
+        }
+        if (uploadId == null) {
+            wrong.add(new FieldError("/uploadId", "type", "Send the uploadId from ME-04."));
+        }
+        JsonNode crop = body == null ? null : body.get("crop");
+        int[] xys = new int[3];
+        String[] parts = { "x", "y", "size" };
+        for (int i = 0; i < parts.length; i++) {
+            JsonNode n = crop == null ? null : crop.get(parts[i]);
+            if (n == null || !n.isIntegralNumber()) {
+                wrong.add(new FieldError("/crop/" + parts[i], "type", "Send a whole number of pixels."));
+            }
+            else {
+                xys[i] = n.asInt();
+            }
+        }
+        if (!wrong.isEmpty()) {
+            throw ApiProblem.validation(wrong);
+        }
+        Profile profile = changeAvatar.set(member(jwt), jwt.getClaimAsString("name"),
+                jwt.getClaimAsString("preferred_username"), uploadId, new Avatar.Crop(xys[0], xys[1], xys[2]));
+        return answer(profile, jwt);
+    }
+
+    /** ME-05 (US-25): back to initials on the chosen colour. */
+    @DeleteMapping("/v1/me/avatar")
+    ResponseEntity<Void> removeAvatar(@AuthenticationPrincipal Jwt jwt) {
+        changeAvatar.remove(member(jwt), jwt.getClaimAsString("name"), jwt.getClaimAsString("preferred_username"));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/v1/usernames/{username}/availability")

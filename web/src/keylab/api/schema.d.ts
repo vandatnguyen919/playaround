@@ -427,7 +427,7 @@ export interface paths {
         put?: never;
         /**
          * Get a presigned avatar upload URL
-         * @description **ME-04** · access: Member · stories: US-25 · module: `community`
+         * @description **ME-04** · access: Member · stories: US-25 · module: `community`. PNG or JPG under 10 MB; another type is 422 `unsupported_content_type`. The upload is kept by the `sound` module, which owns uploads, and only the member who asked may use it.
          */
         post: operations["createAvatarUpload"];
         delete?: never;
@@ -446,7 +446,7 @@ export interface paths {
         get?: never;
         /**
          * Set the uploaded avatar with its crop
-         * @description **ME-04** · access: Member · stories: US-25 · module: `community`
+         * @description **ME-04** · access: Member · stories: US-25 · module: `community`. The crop is a square of the original image, at least 400 px and inside it (else 422 `crop_outside_image` at `/crop`). The image must be at least 400 × 400 px (422 `image_too_small`); the server cuts the crop, scales it to 400 px and stores a PNG under `/v1/assets/avatars/`. An upload is used once.
          */
         put: operations["setAvatar"];
         post?: never;
@@ -2069,6 +2069,11 @@ export interface components {
             /** Format: uuid */
             dailyDriverBuildId?: string | null;
             publicTabs?: components["schemas"]["PublicTabs"];
+            /**
+             * @description The colour behind the initials (US-25), one of the five swatches.
+             * @enum {string}
+             */
+            avatarColor?: "#FFD24D" | "#C6F079" | "#99D6FF" | "#F16B53" | "#FFFDF5";
         };
         UsernameAvailability: {
             available: boolean;
@@ -2088,6 +2093,12 @@ export interface components {
             headers?: {
                 [key: string]: string;
             };
+        };
+        AvatarUploadRequest: {
+            /** @enum {string} */
+            contentType: "image/png" | "image/jpeg";
+            bytes?: number;
+            fileName?: string;
         };
         AvatarSet: {
             /** Format: uuid */
@@ -3369,7 +3380,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarUploadRequest"];
+            };
+        };
         responses: {
             /** @description Created */
             201: {

@@ -214,17 +214,20 @@ not inside a story.
                        UsernameTaken, ProfileChangedMeanwhile
         application/   OpenProfile (ME-01, makes the profile on first use),
                        EditProfile (ME-02), CheckUsername (ME-03),
-                       ClearDailyDriver (US-26)
+                       ClearDailyDriver (US-26), ChangeAvatar (ME-04, ME-05)
         query/         ProfileBuilds: builds on profiles, through BuildsApi
         adapter/in/web/          ProfileController, ProfileJson, BuildViews,
                                  CommunityProblems
         adapter/in/events/       BuildEventsListener: BuildWithdrawn clears a pin
         adapter/out/persistence/ JdbcProfiles: community.profiles
         adapter/out/builds/      PinnableBuilds through builds.BuildsApi
+        adapter/out/sound/       AvatarImages through sound.SoundApi (US-25)
         onboarding/    US-01, thin
 
   `community` depends on `builds` (US-26): it calls `BuildsApi` and listens
   to `BuildWithdrawn`, so `builds` must never refer to a community type.
+  It also depends on `sound` (US-25): avatars are uploads, which `sound`
+  owns, reached through `SoundApi.avatarTicket` and `useAvatar`.
   Next: the timeline listens to `BuildPublished`; publishes `UserFollowed`.
 - `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.

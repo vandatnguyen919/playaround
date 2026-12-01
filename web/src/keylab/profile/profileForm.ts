@@ -193,7 +193,7 @@ export function joinedLabel(joinedAt: string | undefined): string {
 
 export type TabKey = 'builds' | 'liked' | 'collections' | 'activity'
 export type Tabs = Record<TabKey, boolean>
-export type Pins = { dailyDriver: string | null; tabs: Tabs }
+export type Pins = { dailyDriver: string | null; tabs: Tabs; avatarColor: string }
 
 export const ALL_TABS: Tabs = { builds: true, liked: true, collections: true, activity: true }
 
@@ -205,13 +205,17 @@ export const TAB_ROWS: Array<{ key: TabKey; label: string; desc: string }> = [
   { key: 'activity', label: 'Activity', desc: 'Your timeline: builds, follows, switches tried.' },
 ]
 
-type PinsLike = { dailyDriver?: { id?: string } | null; publicTabs?: Partial<Tabs> }
+type PinsLike = { dailyDriver?: { id?: string } | null; publicTabs?: Partial<Tabs>; avatarColor?: string }
 
 export function pinsOf(me: PinsLike): Pins {
-  return { dailyDriver: me.dailyDriver?.id ?? null, tabs: { ...ALL_TABS, ...(me.publicTabs ?? {}) } }
+  return {
+    dailyDriver: me.dailyDriver?.id ?? null,
+    tabs: { ...ALL_TABS, ...(me.publicTabs ?? {}) },
+    avatarColor: me.avatarColor ?? '#FFD24D',
+  }
 }
 
-/** ME-02's part for the pin and tabs: only what changed; each tab on its own. */
+/** ME-02's part for the pin, tabs and avatar colour: only what changed; each tab on its own. */
 export function pinsPatchOf(saved: Pins, now: Pins): Record<string, unknown> {
   const patch: Record<string, unknown> = {}
   if (now.dailyDriver !== saved.dailyDriver) patch.dailyDriverBuildId = now.dailyDriver
@@ -220,5 +224,6 @@ export function pinsPatchOf(saved: Pins, now: Pins): Record<string, unknown> {
     if (now.tabs[key] !== saved.tabs[key]) tabs[key] = now.tabs[key]
   }
   if (Object.keys(tabs).length > 0) patch.publicTabs = tabs
+  if (now.avatarColor !== saved.avatarColor) patch.avatarColor = now.avatarColor
   return patch
 }

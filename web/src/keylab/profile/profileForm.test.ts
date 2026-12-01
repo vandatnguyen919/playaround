@@ -79,10 +79,15 @@ test('initials and joined date', () => {
 
 test('pinsPatchOf sends only the changed pin and tabs', () => {
   const saved = pinsOf({ dailyDriver: { id: 'a' }, publicTabs: { activity: false } })
-  assert.deepEqual(saved, { dailyDriver: 'a', tabs: { builds: true, liked: true, collections: true, activity: false } })
+  assert.deepEqual(saved, {
+    dailyDriver: 'a',
+    tabs: { builds: true, liked: true, collections: true, activity: false },
+    avatarColor: '#FFD24D',
+  })
   assert.deepEqual(pinsPatchOf(saved, saved), {})
-  assert.deepEqual(pinsPatchOf(saved, { dailyDriver: null, tabs: { ...saved.tabs, liked: false } }), {
+  assert.deepEqual(pinsPatchOf(saved, { ...saved, dailyDriver: null, tabs: { ...saved.tabs, liked: false }, avatarColor: '#C6F079' }), {
     dailyDriverBuildId: null,
     publicTabs: { liked: false },
+    avatarColor: '#C6F079',
   })
 })

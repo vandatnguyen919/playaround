@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 
+import app.keylab.community.domain.Avatar;
 import app.keylab.community.domain.Links;
 import app.keylab.community.domain.Profile;
 import app.keylab.community.domain.ProfileChangedMeanwhile;
@@ -36,7 +37,8 @@ class JdbcProfiles implements Profiles {
         return jdbc.sql("""
                 SELECT user_id, username, display_name, bio, location, website, youtube, instagram, discord,
                   daily_driver_build_id, tab_builds, tab_liked, tab_collections, tab_activity,
-                  avatar_color, joined_at, version
+                  avatar_color, avatar_url, avatar_upload_id, avatar_crop_x, avatar_crop_y, avatar_crop_size,
+                  joined_at, version
                 FROM community.profiles WHERE user_id = ?
                 """)
             .param(owner)
@@ -79,7 +81,7 @@ class JdbcProfiles implements Profiles {
                     SET username = :username, display_name = :name, bio = :bio, location = :location,
                       website = :website, youtube = :youtube, instagram = :instagram, discord = :discord,
                       daily_driver_build_id = :pin, tab_builds = :tabBuilds, tab_liked = :tabLiked,
-                      tab_collections = :tabCollections, tab_activity = :tabActivity,
+                      tab_collections = :tabCollections, tab_activity = :tabActivity, avatar_color = :color,
                       updated_at = now(), version = version + 1
                     WHERE user_id = :owner AND version = :version
                     """)
@@ -92,6 +94,7 @@ class JdbcProfiles implements Profiles {
                 .param("instagram", f.links().instagram())
                 .param("discord", f.links().discord())
                 .param("pin", profile.dailyDriver())
+                .param("color", profile.avatarColor())
                 .param("tabBuilds", profile.tabs().builds())
                 .param("tabLiked", profile.tabs().liked())
                 .param("tabCollections", profile.tabs().collections())
@@ -118,6 +121,23 @@ class JdbcProfiles implements Profiles {
             .update();
     }
 
+    @Override
+    public void saveAvatar(UUID owner, Avatar avatar) {
+        jdbc.sql("""
+                UPDATE community.profiles
+                SET avatar_url = :url, avatar_upload_id = :upload, avatar_crop_x = :x, avatar_crop_y = :y,
+                  avatar_crop_size = :size, updated_at = now(), version = version + 1
+                WHERE user_id = :owner
+                """)
+            .param("url", avatar == null ? null : avatar.url())
+            .param("upload", avatar == null ? null : avatar.uploadId())
+            .param("x", avatar == null ? null : avatar.crop().x())
+            .param("y", avatar == null ? null : avatar.crop().y())
+            .param("size", avatar == null ? null : avatar.crop().size())
+            .param("owner", owner)
+            .update();
+    }
+
     private static Profile row(ResultSet rs, int n) throws SQLException {
         return new Profile(rs.getObject("user_id", UUID.class),
                 new ProfileFields(rs.getString("display_name"), rs.getString("username"), rs.getString("bio"),
@@ -126,6 +146,13 @@ class JdbcProfiles implements Profiles {
                 rs.getObject("daily_driver_build_id", UUID.class),
                 new PublicTabs(rs.getBoolean("tab_builds"), rs.getBoolean("tab_liked"),
                         rs.getBoolean("tab_collections"), rs.getBoolean("tab_activity")),
-                rs.getString("avatar_color"), rs.getTimestamp("joined_at").toInstant(), rs.getLong("version"));
+                rs.getString("avatar_color"), avatar(rs), rs.getTimestamp("joined_at").toInstant(),
+                rs.getLong("version"));
+    }
+
+    private static Avatar avatar(ResultSet rs) throws SQLException {
+        String url = rs.getString("avatar_url");
+        return url == null ? null : new Avatar(url, rs.getObject("avatar_upload_id", UUID.class),
+                new Avatar.Crop(rs.getInt("avatar_crop_x"), rs.getInt("avatar_crop_y"), rs.getInt("avatar_crop_size")));
     }
 }

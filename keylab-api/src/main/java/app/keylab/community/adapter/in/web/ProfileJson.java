@@ -28,7 +28,7 @@ final class ProfileJson {
 
     /** What ME-02 takes: US-24's header fields, US-26's pin and tabs. */
     static final Set<String> FIELDS = Set.of("displayName", "username", "bio", "location", "links",
-            "dailyDriverBuildId", "publicTabs");
+            "dailyDriverBuildId", "publicTabs", "avatarColor");
     static final Set<String> TEXT = Set.of("displayName", "username", "bio", "location");
     static final Set<String> LINKS = Set.of("website", "youtube", "instagram", "discord");
     static final Set<String> TABS = Set.of("builds", "liked", "collections", "activity");
@@ -47,7 +47,7 @@ final class ProfileJson {
         body.put("joinedAt", profile.joinedAt());
         // Pro arrives with billing (US-31).
         body.put("plan", "free");
-        body.put("avatarUrl", null);
+        body.put("avatarUrl", avatarUrl(profile));
         body.put("initials", profile.initials());
         body.put("avatarColor", profile.avatarColor());
         body.put("links", links(f.links()));
@@ -75,10 +75,14 @@ final class ProfileJson {
         Map<String, Object> ref = new LinkedHashMap<>();
         ref.put("username", profile.fields().username());
         ref.put("displayName", profile.fields().displayName());
-        ref.put("avatarUrl", null);
+        ref.put("avatarUrl", avatarUrl(profile));
         ref.put("initials", profile.initials());
         ref.put("avatarColor", profile.avatarColor());
         return ref;
+    }
+
+    static String avatarUrl(Profile profile) {
+        return profile.avatar() == null ? null : profile.avatar().url();
     }
 
     static Map<String, Boolean> tabs(PublicTabs tabs) {
@@ -116,6 +120,7 @@ final class ProfileJson {
         node.set("links", json.valueToTree(links(f.links())));
         node.put("dailyDriverBuildId", edit.dailyDriver() == null ? null : edit.dailyDriver().toString());
         node.set("publicTabs", json.valueToTree(tabs(edit.tabs())));
+        node.put("avatarColor", edit.avatarColor());
         return node;
     }
 
@@ -147,6 +152,11 @@ final class ProfileJson {
             else if (name.equals("dailyDriverBuildId")) {
                 if (!value.isNull() && !(value.isString() && isUuid(value.asString()))) {
                     wrong.add(new FieldError("/dailyDriverBuildId", "type", "Must be a build id or null."));
+                }
+            }
+            else if (name.equals("avatarColor")) {
+                if (!value.isString()) {
+                    wrong.add(new FieldError("/avatarColor", "type", "Must be a colour such as #FFD24D."));
                 }
             }
             else if (!value.isNull() && !value.isString()) {
@@ -203,7 +213,7 @@ final class ProfileJson {
         JsonNode tabs = merged.path("publicTabs");
         return new ProfileEdit(fields, pin == null ? null : UUID.fromString(pin),
                 new PublicTabs(flag(tabs, "builds"), flag(tabs, "liked"), flag(tabs, "collections"),
-                        flag(tabs, "activity")));
+                        flag(tabs, "activity")), text(merged, "avatarColor"));
     }
 
     private static boolean flag(JsonNode tabs, String tab) {

@@ -43,3 +43,26 @@ export async function checkUsername(username: string, signal?: AbortSignal): Pro
   )
   return response.data
 }
+
+export type UploadTicket = Schemas['UploadTicket']
+export type AvatarCrop = { x: number; y: number; size: number }
+
+/** ME-04, then the file to the signed URL, then ME-04's PUT with the crop (US-25). */
+export async function uploadAvatar(file: File, crop: AvatarCrop): Promise<Me> {
+  const ticket = (
+    await keylab.post<UploadTicket>('/me/avatar/uploads', {
+      contentType: file.type,
+      bytes: file.size,
+      fileName: file.name,
+    })
+  ).data
+  await keylab.put(new URL(ticket.url, window.location.origin).href, file, {
+    headers: { 'Content-Type': file.type, ...(ticket.headers ?? {}) },
+  })
+  return (await keylab.put<Me>('/me/avatar', { uploadId: ticket.uploadId, crop })).data
+}
+
+/** ME-05: back to initials on the chosen colour. */
+export async function removeAvatar(): Promise<void> {
+  await keylab.delete('/me/avatar')
+}
