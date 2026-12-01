@@ -769,7 +769,7 @@ export interface paths {
         };
         /**
          * Community gallery
-         * @description **SOC-11** · access: Public · stories: US-20 · module: `community`
+         * @description **SOC-11** · access: Public · stories: US-20 · module: `community`. `featured` is one page of up to four builds in slot order; `new` and `popular` (most liked, then last changed) are paged. Builds of private profiles and suspended members never show; each build's `owner` is its author. Any other filter is `400 invalid_filter`.
          */
         get: operations["listCommunityBuilds"];
         put?: never;

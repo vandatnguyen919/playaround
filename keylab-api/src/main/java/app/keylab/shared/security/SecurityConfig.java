@@ -46,7 +46,7 @@ class SecurityConfig {
                 // Public profiles and what they list (SOC-01 to SOC-06, US-17); the controller hides what is private.
                 .requestMatchers(HttpMethod.GET, "/v1/users/*", "/v1/users/*/builds", "/v1/users/*/collections",
                         "/v1/users/*/activity", "/v1/users/*/followers", "/v1/users/*/following",
-                        "/v1/collections/*").permitAll()
+                        "/v1/collections/*", "/v1/community/builds").permitAll()
                 // Content-addressed sound and photo files (US-38): public, like a CDN.
                 .requestMatchers(HttpMethod.GET, "/v1/assets/**").permitAll()
                 // Presigned upload URLs (ADM-04): the signature in the URL is the permission.
