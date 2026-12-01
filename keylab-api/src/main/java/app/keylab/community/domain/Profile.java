@@ -5,10 +5,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
- * A member's profile (US-24): the header other people see and the links.
- * Only its owner changes it. The row version is the ETag.
+ * A member's profile (US-24): the header other people see and the links,
+ * the pinned daily driver and which tabs visitors see (US-26). Only its owner
+ * changes it. The row version is the ETag.
  */
 public final class Profile {
 
@@ -16,14 +18,23 @@ public final class Profile {
 
     private final UUID owner;
     private ProfileFields fields;
+    private UUID dailyDriver;
+    private PublicTabs tabs;
     private final String avatarColor;
     private final Instant joinedAt;
     private final long version;
     private boolean changed;
 
     public Profile(UUID owner, ProfileFields fields, String avatarColor, Instant joinedAt, long version) {
+        this(owner, fields, null, PublicTabs.ALL, avatarColor, joinedAt, version);
+    }
+
+    public Profile(UUID owner, ProfileFields fields, UUID dailyDriver, PublicTabs tabs, String avatarColor,
+            Instant joinedAt, long version) {
         this.owner = Objects.requireNonNull(owner);
         this.fields = Objects.requireNonNull(fields);
+        this.dailyDriver = dailyDriver;
+        this.tabs = tabs == null ? PublicTabs.ALL : tabs;
         this.avatarColor = avatarColor;
         this.joinedAt = joinedAt;
         this.version = version;
@@ -46,15 +57,39 @@ public final class Profile {
      * @throws InvalidProfile when a field breaks a rule; nothing changes then
      */
     public void edit(ProfileFields wanted) {
-        ProfileFields clean = clean(wanted);
-        List<Violation> wrong = ProfileRules.check(clean);
+        edit(new ProfileEdit(wanted, dailyDriver, tabs), (build) -> true);
+    }
+
+    /**
+     * Replaces everything ME-02 edits. A new pin must name one of the
+     * owner's public builds (US-26); keeping the current pin is not checked
+     * again.
+     *
+     * @param pinnable whether a build may be pinned: the owner's, public, not deleted
+     * @throws InvalidProfile naming every field that breaks a rule; nothing changes then
+     */
+    public void edit(ProfileEdit wanted, Predicate<UUID> pinnable) {
+        ProfileFields clean = clean(wanted.fields());
+        List<Violation> wrong = new java.util.ArrayList<>(ProfileRules.check(clean));
+        UUID pin = wanted.dailyDriver();
+        if (pin != null && !pin.equals(dailyDriver) && !pinnable.test(pin)) {
+            wrong.add(new Violation("/dailyDriverBuildId", "build_not_pinnable",
+                    "Only your public builds can be pinned. Make it public in My builds first."));
+        }
         if (!wrong.isEmpty()) {
             throw new InvalidProfile(wrong);
         }
-        if (!clean.equals(fields)) {
+        if (!clean.equals(fields) || !Objects.equals(pin, dailyDriver) || !wanted.tabs().equals(tabs)) {
             fields = clean;
+            dailyDriver = pin;
+            tabs = wanted.tabs();
             changed = true;
         }
+    }
+
+    /** What ME-02 edits, as it is now: the target a patch applies to. */
+    public ProfileEdit editable() {
+        return new ProfileEdit(fields, dailyDriver, tabs);
     }
 
     private static ProfileFields clean(ProfileFields wanted) {
@@ -92,6 +127,15 @@ public final class Profile {
 
     public ProfileFields fields() {
         return fields;
+    }
+
+    /** The pinned build, or null. It may have gone private since; readers check. */
+    public UUID dailyDriver() {
+        return dailyDriver;
+    }
+
+    public PublicTabs tabs() {
+        return tabs;
     }
 
     public String avatarColor() {

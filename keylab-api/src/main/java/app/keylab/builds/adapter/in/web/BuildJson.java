@@ -183,7 +183,7 @@ final class BuildJson {
     static BuildView view(BuildRow row, String ownerName) {
         boolean hasCase = row.caseMaterial() != null || row.caseColor() != null || row.plate() != null
                 || row.mount() != null;
-        return new BuildView(row.id(), row.name(), row.visibility(), new Owner(ownerName), 0, row.version(),
+        return new BuildView(row.id(), row.name(), row.visibility(), new Owner(ownerName), row.likeCount(), row.version(),
                 row.createdAt(), row.updatedAt(), row.layout(), new SwitchPick(row.switchSlug(), row.variant()),
                 row.mods().stream().map((m) -> new ModPick(m.slug(), m.level())).toList(),
                 row.keycapSet() == null ? null

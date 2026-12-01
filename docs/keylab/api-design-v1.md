@@ -217,14 +217,16 @@ The build body that BLD-02 accepts and BLD-03 returns:
 
 ## Profiles, social and community (ME, SOC)
 
-The caller is always `/v1/me`; anyone else is `/v1/users/{username}`. A private profile returns `200` with `restricted: true` and only the header fields, so the app can show the private state; an unknown username returns `404`.
+The caller is always `/v1/me`; anyone else is `/v1/users/{username}`.
+
+Daily driver and public tabs (US-26): the pin is checked through `builds.BuildsApi` when it changes, and `community` clears it when `builds` announces `BuildWithdrawn` (private or deleted). Until that listener has run, ME-01 and SOC-01 show a pin to a build that is no longer public as `dailyDriver: null`, so a change shows at once. All four tabs start public. A hidden tab's endpoint (SOC-02 builds, SOC-03 liked, SOC-04 collections, SOC-06 activity) answers a visitor `403 tab_private`; the owner always sees every tab. A private profile returns `200` with `restricted: true` and only the header fields, so the app can show the private state; an unknown username returns `404`.
 
 **Me**
 
 | ID | Endpoint | What it does | Access | Stories |
 | --- | --- | --- | --- | --- |
 | ME-01 | `GET /v1/me` | My profile, plan, roles, sound signature, stats, daily driver, badges and which tabs are public. The first call makes the profile from the Keycloak name and username (a number is added when the username is taken). US-24 serves the header fields, links and roles, with the `ETag` that ME-02 needs; US-16 adds the rest. | Member | US-16, US-24 |
-| ME-02 | `PATCH /v1/me/profile` | Display name (1–40), username (3–20, `a-z 0-9 . _`, not a reserved word such as `admin`: 422 `username_reserved`), bio (≤ 160), location (≤ 40), links (website: an http(s) URL; YouTube and Instagram: the handle; Discord: 2–32 of `a-z 0-9 . _`; null removes one), `dailyDriverBuildId` (must be my public build), `publicTabs`. Needs `If-Match`. A taken username is `409 username_taken`, with an `errors` entry for `/username` so the form shows it there; every other bad field is in one 422. | Member | US-24, US-26 |
+| ME-02 | `PATCH /v1/me/profile` | Display name (1–40), username (3–20, `a-z 0-9 . _`, not a reserved word such as `admin`: 422 `username_reserved`), bio (≤ 160), location (≤ 40), links (website: an http(s) URL; YouTube and Instagram: the handle; Discord: 2–32 of `a-z 0-9 . _`; null removes one), `dailyDriverBuildId` (must be my public build, else 422 `build_not_pinnable`; null unpins), `publicTabs` (each of `builds`, `liked`, `collections`, `activity` on its own). Needs `If-Match`. A taken username is `409 username_taken`, with an `errors` entry for `/username` so the form shows it there; every other bad field is in one 422. | Member | US-24, US-26 |
 | ME-03 | `GET /v1/usernames/{username}/availability` | `{ "available": false, "reason": "taken" }` (`invalid`, `reserved` or `taken`), for the live check while typing. The caller's own username is available. Rate limited by the gateway's general limit until per-endpoint limits are set. | Member | US-24 |
 | ME-04 | `POST /v1/me/avatar/uploads` then `PUT /v1/me/avatar` | Get a presigned upload URL (PNG or JPG, ≥ 400 × 400 px), then set it with the crop `{ uploadId, crop: { x, y, size } }`. | Member | US-25 |
 | ME-05 | `DELETE /v1/me/avatar` | Back to initials on the chosen colour. | Member | US-25 |

@@ -188,3 +188,37 @@ export function joinedLabel(joinedAt: string | undefined): string {
   }
   return `Joined ${date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`
 }
+
+// --- Daily driver and public tabs (US-26) --------------------------------------
+
+export type TabKey = 'builds' | 'liked' | 'collections' | 'activity'
+export type Tabs = Record<TabKey, boolean>
+export type Pins = { dailyDriver: string | null; tabs: Tabs }
+
+export const ALL_TABS: Tabs = { builds: true, liked: true, collections: true, activity: true }
+
+/** EditProfileDesktop's Public tabs rows, in order. */
+export const TAB_ROWS: Array<{ key: TabKey; label: string; desc: string }> = [
+  { key: 'builds', label: 'Builds', desc: 'Your public builds.' },
+  { key: 'liked', label: 'Liked', desc: 'Builds you’ve liked from other people.' },
+  { key: 'collections', label: 'Collections', desc: 'Only public collections are shown.' },
+  { key: 'activity', label: 'Activity', desc: 'Your timeline: builds, follows, switches tried.' },
+]
+
+type PinsLike = { dailyDriver?: { id?: string } | null; publicTabs?: Partial<Tabs> }
+
+export function pinsOf(me: PinsLike): Pins {
+  return { dailyDriver: me.dailyDriver?.id ?? null, tabs: { ...ALL_TABS, ...(me.publicTabs ?? {}) } }
+}
+
+/** ME-02's part for the pin and tabs: only what changed; each tab on its own. */
+export function pinsPatchOf(saved: Pins, now: Pins): Record<string, unknown> {
+  const patch: Record<string, unknown> = {}
+  if (now.dailyDriver !== saved.dailyDriver) patch.dailyDriverBuildId = now.dailyDriver
+  const tabs: Partial<Tabs> = {}
+  for (const { key } of TAB_ROWS) {
+    if (now.tabs[key] !== saved.tabs[key]) tabs[key] = now.tabs[key]
+  }
+  if (Object.keys(tabs).length > 0) patch.publicTabs = tabs
+  return patch
+}

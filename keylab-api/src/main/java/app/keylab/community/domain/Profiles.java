@@ -30,4 +30,7 @@ public interface Profiles {
      * @throws UsernameTaken when another member took the username meanwhile
      */
     void save(Profile profile);
+
+    /** Unpins the build if it is the owner's daily driver; the profile's version moves then. */
+    void clearPin(UUID owner, UUID buildId);
 }

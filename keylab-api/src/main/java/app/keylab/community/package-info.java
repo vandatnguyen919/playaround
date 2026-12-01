@@ -5,5 +5,5 @@
  * {@code @NamedInterface} package, and through events. It owns the Postgres
  * schema "community" (db/migration/community). See docs/keylab/modulith-plan.md.
  */
-@org.springframework.modulith.ApplicationModule(allowedDependencies = "shared")
+@org.springframework.modulith.ApplicationModule(allowedDependencies = { "shared", "builds" })
 package app.keylab.community;

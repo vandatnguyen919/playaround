@@ -8,6 +8,8 @@ import {
   initialsOf,
   joinedLabel,
   patchOf,
+  pinsOf,
+  pinsPatchOf,
   type ProfileForm,
 } from './profileForm.ts'
 
@@ -73,4 +75,14 @@ test('initials and joined date', () => {
   assert.equal(initialsOf('  '), '?')
   assert.equal(joinedLabel('2026-03-04T10:00:00Z'), 'Joined Mar 2026')
   assert.equal(joinedLabel(undefined), '')
+})
+
+test('pinsPatchOf sends only the changed pin and tabs', () => {
+  const saved = pinsOf({ dailyDriver: { id: 'a' }, publicTabs: { activity: false } })
+  assert.deepEqual(saved, { dailyDriver: 'a', tabs: { builds: true, liked: true, collections: true, activity: false } })
+  assert.deepEqual(pinsPatchOf(saved, saved), {})
+  assert.deepEqual(pinsPatchOf(saved, { dailyDriver: null, tabs: { ...saved.tabs, liked: false } }), {
+    dailyDriverBuildId: null,
+    publicTabs: { liked: false },
+  })
 })

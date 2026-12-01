@@ -9,6 +9,7 @@ import app.keylab.community.application.CheckUsername;
 import app.keylab.community.application.EditProfile;
 import app.keylab.community.application.OpenProfile;
 import app.keylab.community.domain.Profile;
+import app.keylab.community.query.ProfileBuilds;
 import app.keylab.shared.UserId;
 import app.keylab.shared.concurrency.ETags;
 import app.keylab.shared.concurrency.IfMatch;
@@ -33,7 +34,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * US-24: ME-01 {@code GET /v1/me} (the header fields so far; US-16 adds the
+ * US-24, US-26: ME-01 {@code GET /v1/me} (the header fields so far; US-16 adds the
  * rest), ME-02 {@code PATCH /v1/me/profile} (JSON Merge Patch with
  * If-Match) and ME-03 {@code GET /v1/usernames/{username}/availability}.
  * Members only. The first read makes the member's profile.
@@ -48,10 +49,12 @@ class ProfileController {
     private final OpenProfile openProfile;
     private final EditProfile editProfile;
     private final CheckUsername checkUsername;
+    private final ProfileBuilds profileBuilds;
     private final JsonMapper json;
 
     ProfileController(OpenProfile openProfile, EditProfile editProfile, CheckUsername checkUsername,
-            JsonMapper json) {
+            ProfileBuilds profileBuilds, JsonMapper json) {
+        this.profileBuilds = profileBuilds;
         this.openProfile = openProfile;
         this.editProfile = editProfile;
         this.checkUsername = checkUsername;
@@ -93,7 +96,10 @@ class ProfileController {
         return ResponseEntity.ok()
             .cacheControl(PRIVATE)
             .eTag(ETags.of(profile.version()))
-            .body(ProfileJson.me(profile, jwt.getClaimAsString("email"), roles(jwt)));
+            .body(ProfileJson.me(profile, jwt.getClaimAsString("email"), roles(jwt), profileBuilds
+                .dailyDriver(profile.owner(), profile.dailyDriver())
+                .map((build) -> BuildViews.build(build, ProfileJson.ref(profile), null))
+                .orElse(null)));
     }
 
     private static UUID member(Jwt jwt) {

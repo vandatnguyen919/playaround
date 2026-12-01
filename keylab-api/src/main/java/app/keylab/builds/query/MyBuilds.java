@@ -6,6 +6,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,7 @@ public class MyBuilds {
     }
 
     private static final String COLUMNS = """
-            SELECT b.id, b.name, b.visibility, b.version, b.created_at, b.updated_at, v.id AS version_id,
+            SELECT b.id, b.owner_id, b.name, b.visibility, b.like_count, b.remixed_from, b.version, b.created_at, b.updated_at, v.id AS version_id,
               v.layout, v.switch_slug, v.switch_variant, v.keycap_set, v.keycap_profile, v.keycap_material,
               v.case_material, v.case_color_hex, v.plate, v.mount, v.desk_pad
             FROM builds.builds b JOIN builds.build_versions v ON v.id = b.current_version_id
@@ -130,17 +131,48 @@ public class MyBuilds {
      */
     @Transactional(readOnly = true)
     public Optional<Shared> shared(UUID viewer, UUID id) {
-        List<UUID> owners = new ArrayList<>();
-        List<Base> rows = jdbc.sql(COLUMNS.replace("SELECT b.id,", "SELECT b.owner_id, b.id,")
+        List<Base> rows = jdbc.sql(COLUMNS
                 + " WHERE b.id = :id AND b.deleted_at IS NULL AND (b.visibility = 'public' OR b.owner_id = :viewer)")
             .param("id", id)
             .param("viewer", viewer)
-            .query((rs, n) -> {
-                owners.add(rs.getObject("owner_id", UUID.class));
-                return base(rs, n);
-            })
+            .query(MyBuilds::base)
             .list();
-        return withMods(rows).stream().findFirst().map((row) -> new Shared(row, owners.get(0).equals(viewer)));
+        return withMods(rows).stream().findFirst().map((row) -> new Shared(row, row.ownerId().equals(viewer)));
+    }
+
+    /**
+     * Builds by id that the viewer may see (public ones, and the viewer's own
+     * private ones), not deleted, in the order the ids came. An id the viewer
+     * may not see is left out.
+     *
+     * @param viewer the signed-in caller, or null for a guest
+     */
+    @Transactional(readOnly = true)
+    public List<BuildRow> visible(Collection<UUID> ids, UUID viewer) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<Base> rows = jdbc.sql(COLUMNS
+                + " WHERE b.id IN (:ids) AND b.deleted_at IS NULL AND (b.visibility = 'public' OR b.owner_id = :viewer)")
+            .param("ids", List.copyOf(ids))
+            .param("viewer", viewer)
+            .query(MyBuilds::base)
+            .list();
+        Map<UUID, BuildRow> byId = new HashMap<>();
+        withMods(rows).forEach((row) -> byId.put(row.id(), row));
+        return ids.stream().distinct().map(byId::get).filter(java.util.Objects::nonNull).toList();
+    }
+
+    /** Whether the build is the owner's, public and not deleted (US-26, a daily-driver pin). */
+    @Transactional(readOnly = true)
+    public boolean isPublicBuildOf(UUID owner, UUID buildId) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM builds.builds
+                  WHERE id = ? AND owner_id = ? AND visibility = 'public' AND deleted_at IS NULL)
+                """)
+            .params(buildId, owner)
+            .query(Boolean.class)
+            .single();
     }
 
     /** A row before its mods are read. */
@@ -148,8 +180,9 @@ public class MyBuilds {
     }
 
     private static Base base(ResultSet rs, int rowNum) throws SQLException {
-        return new Base(new BuildRow(rs.getObject("id", UUID.class), rs.getString("name"),
-                rs.getString("visibility"), rs.getLong("version"), rs.getTimestamp("created_at").toInstant(),
+        return new Base(new BuildRow(rs.getObject("id", UUID.class), rs.getObject("owner_id", UUID.class),
+                rs.getString("name"), rs.getString("visibility"), rs.getInt("like_count"),
+                rs.getObject("remixed_from", UUID.class), rs.getLong("version"), rs.getTimestamp("created_at").toInstant(),
                 rs.getTimestamp("updated_at").toInstant(), rs.getString("layout"), rs.getString("switch_slug"),
                 rs.getString("switch_variant"), List.of(), rs.getString("keycap_set"), rs.getString("keycap_profile"),
                 rs.getString("keycap_material"), rs.getString("case_material"), rs.getString("case_color_hex"),
@@ -176,7 +209,7 @@ public class MyBuilds {
             .list();
         return rows.stream().map((base) -> {
             BuildRow r = base.row();
-            return new BuildRow(r.id(), r.name(), r.visibility(), r.version(), r.createdAt(), r.updatedAt(),
+            return new BuildRow(r.id(), r.ownerId(), r.name(), r.visibility(), r.likeCount(), r.copiedFrom(), r.version(), r.createdAt(), r.updatedAt(),
                     r.layout(), r.switchSlug(), r.variant(), List.copyOf(mods.getOrDefault(base.versionId(), List.of())),
                     r.keycapSet(), r.keycapProfile(), r.keycapMaterial(), r.caseMaterial(), r.caseColor(), r.plate(),
                     r.mount(), r.deskPad());

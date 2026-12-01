@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getMe, updateProfile, type Me } from '../api/profile.ts'
+import { listMyBuilds, type Build } from '../api/builds.ts'
+import { usePartNames } from '../builder/usePartNames.ts'
 import { toApiProblem } from '../api/problem.ts'
 import Toast, { type Notice } from '../admin/Toast.tsx'
 import ProfileHeader from './ProfileHeader.tsx'
@@ -17,23 +19,27 @@ import {
   LOC_MAX,
   NAME_MAX,
   patchOf,
+  pinsOf,
+  pinsPatchOf,
   POINTER_FIELDS,
+  type Pins,
   type FormField,
   type ProfileForm,
 } from './profileForm.ts'
 import { useUsernameCheck } from './useUsernameCheck.ts'
+import { DailyDriverCard, PublicTabsCard } from './PinsSections.tsx'
 import './profile.css'
 
 // Edit profile (US-24), from EditProfileDesktop and EditProfileMobile: name,
 // username with a live check, bio, location and links, with a preview of the
-// header. Avatar (US-25), daily driver and public tabs (US-26) are added by
-// their stories. Save sends only what changed (ME-02) and returns to My
-// profile with the saved toast.
+// header, and the daily driver and public tabs (US-26). The avatar (US-25)
+// is added by its story. Save sends only what changed (ME-02) and returns to
+// My profile with the saved toast.
 
 const PROFILE = '/keylab/profile'
 const CANT_SAVE = 'Can’t save yet'
 
-type Loaded = { me: Me; etag: string; saved: ProfileForm }
+type Loaded = { me: Me; etag: string; saved: ProfileForm; savedPins: Pins }
 
 function ErrorLine({ id, message }: { id: string; message: string }) {
   return (
@@ -99,6 +105,10 @@ export default function EditProfilePage() {
   const [serverErrors, setServerErrors] = useState<Partial<Record<FormField, string>>>({})
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [pins, setPins] = useState<Pins | null>(null)
+  const [pinError, setPinError] = useState<string | null>(null)
+  const [builds, setBuilds] = useState<Build[] | null>(null)
+  const names = usePartNames(builds ?? [])
 
   useEffect(() => {
     document.title = 'Edit profile · KeyLab'
@@ -108,13 +118,22 @@ export default function EditProfilePage() {
     getMe()
       .then(({ me, etag }) => {
         const saved = formOf(me)
-        setLoaded({ me, etag, saved })
+        const savedPins = pinsOf(me)
+        setLoaded({ me, etag, saved, savedPins })
         setForm(saved)
+        setPins(savedPins)
       })
       .catch((error: unknown) => setLoadError(toApiProblem(error).userMessage))
   }, [])
 
   useEffect(load, [load])
+
+  // The daily driver tiles: every build of mine, private ones locked (US-26).
+  useEffect(() => {
+    listMyBuilds({ page_size: 100 })
+      .then((page) => setBuilds(page.data))
+      .catch(() => setBuilds([]))
+  }, [])
 
   const check = useUsernameCheck(form?.user ?? '', loaded?.saved.user)
 
@@ -130,7 +149,7 @@ export default function EditProfilePage() {
     return merged
   }, [form, serverErrors, check])
 
-  if (!form || !loaded) {
+  if (!form || !loaded || !pins) {
     return (
       <div className="pf">
         <Head />
@@ -159,7 +178,8 @@ export default function EditProfilePage() {
   const bad = FIELD_ORDER.filter((field) => errors[field])
   const show = (field: FormField) =>
     !!errors[field] && (tried || !!touched[field] || !!serverErrors[field] || (field === 'user' && check.state === 'taken'))
-  const dirty = Object.keys(patchOf(loaded.saved, form)).length > 0
+  const patchNow = () => ({ ...patchOf(loaded.saved, form), ...pinsPatchOf(loaded.savedPins, pins) })
+  const dirty = Object.keys(patchNow()).length > 0
 
   const set = (field: FormField) => (event: { target: { value: string } }) => {
     const value = cleanInput(field, event.target.value)
@@ -183,7 +203,7 @@ export default function EditProfilePage() {
       })
       return
     }
-    const patch = patchOf(loaded.saved, form)
+    const patch = patchNow()
     if (Object.keys(patch).length === 0) {
       navigate(PROFILE)
       return
@@ -203,7 +223,13 @@ export default function EditProfilePage() {
         }
       }
       setSaving(false)
-      if (Object.keys(byField).length > 0) {
+      const pinProblem = problem.fieldErrors.dailyDriverBuildId
+      if (pinProblem) {
+        setPinError(pinProblem)
+      }
+      if (pinProblem && Object.keys(byField).length === 0) {
+        setNotice({ kind: 'error', title: CANT_SAVE, body: pinProblem })
+      } else if (Object.keys(byField).length > 0) {
         setServerErrors(byField)
         setTried(true)
         const count = Object.keys(byField).length
@@ -362,6 +388,30 @@ export default function EditProfilePage() {
               </Field>
             </div>
           </section>
+
+          <DailyDriverCard
+            builds={builds}
+            names={names}
+            pinned={pins.dailyDriver}
+            error={pinError}
+            onPin={(id) => {
+              setPinError(null)
+              setPins((before) => (before ? { ...before, dailyDriver: id } : before))
+            }}
+            onLocked={(build) =>
+              setNotice({
+                kind: 'info',
+                title: `${build.name} is private`,
+                body: 'Make it public in My builds to pin it as your daily driver.',
+              })
+            }
+          />
+          <PublicTabsCard
+            tabs={pins.tabs}
+            onChange={(key, on) =>
+              setPins((before) => (before ? { ...before, tabs: { ...before.tabs, [key]: on } } : before))
+            }
+          />
         </div>
 
         <aside className="ep-preview" aria-labelledby="pv-h">

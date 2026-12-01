@@ -1,5 +1,6 @@
 package app.keylab.community;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -22,6 +23,9 @@ class CommunityArchitectureTest {
     private static final String ADAPTER = COMMUNITY + ".adapter..";
     private static final String WEB = COMMUNITY + ".adapter.in.web..";
     private static final String ONBOARDING = COMMUNITY + ".onboarding..";
+    private static final String QUERY = COMMUNITY + ".query..";
+    private static final String[] OTHER_MODULES = { "app.keylab.builds..", "app.keylab.catalog..",
+            "app.keylab.sound..", "app.keylab.moderation..", "app.keylab.account.." };
 
     private static final JavaClasses CLASSES = new ClassFileImporter()
         .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -58,6 +62,21 @@ class CommunityArchitectureTest {
         noClasses().that().resideInAPackage(COMMUNITY + "..").and().resideOutsideOfPackages(WEB, ONBOARDING)
             .should().dependOnClassesThat().resideInAPackage("app.keylab.shared.problem..")
             .because("domain errors become RFC 9457 problems in adapter/in/web (CommunityProblems)")
+            .check(CLASSES);
+    }
+
+    @Test
+    void onlyAdaptersAndTheReadSideTalkToOtherModules() {
+        noClasses().that().resideInAnyPackage(DOMAIN, APPLICATION)
+            .should().dependOnClassesThat().resideInAnyPackage(OTHER_MODULES)
+            .because("the domain declares a port (PinnableBuilds) and an adapter implements it with the module's API")
+            .check(CLASSES);
+    }
+
+    @Test
+    void theReadSideIsUsedOnlyByTheWebAdapter() {
+        classes().that().resideInAPackage(QUERY)
+            .should().onlyHaveDependentClassesThat().resideInAnyPackage(QUERY, WEB)
             .check(CLASSES);
     }
 }

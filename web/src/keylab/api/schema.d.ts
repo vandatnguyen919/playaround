@@ -2051,7 +2051,7 @@ export interface components {
             roles: ("keylab-user" | "keylab-viewer" | "keylab-editor" | "keylab-admin")[];
             onboarded?: boolean;
         };
-        /** @description JSON Merge Patch: null removes a field (bio, location and links become empty). A taken username is 409 `username_taken` with an `errors` entry for `/username`; every other bad field is in one 422. `dailyDriverBuildId` and `publicTabs` answer 422 `not_editable_yet` until US-26. */
+        /** @description JSON Merge Patch: null removes a field (bio, location and links become empty). A taken username is 409 `username_taken` with an `errors` entry for `/username`; every other bad field is in one 422. `dailyDriverBuildId` must name one of my public builds (422 `build_not_pinnable`); `publicTabs` sets each tab on its own, and a tab left out keeps its value (US-26). */
         ProfilePatch: {
             displayName?: string;
             username?: string;
