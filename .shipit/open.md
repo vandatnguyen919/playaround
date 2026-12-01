@@ -55,7 +55,7 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
-## US-24 Edit name, username, bio, location and links (2026-12-01, PR pending)
+## US-24 Edit name, username, bio, location and links (2026-12-01, PR #85)
 
 KL3's first story, on `feat/us-24-edit-profile`, branched from `main` after phase 2 (PRs #80 to #84)
 landed.
@@ -80,8 +80,9 @@ new `keylab-edit-profile.spec.ts` (desktop flow and phone) with the KeyLab e2e s
 local stack, keylab-api restarted from the new jar; desktop, error and phone screenshots checked
 against the design. Left:
 
-- **Notion ticket not updated:** Notion is not authorized in this session. When the PR opens:
-  tick all three Done when items, set PR, Status In review; Endpoints gain ME-01 (built early).
+- **Notion ticket not updated:** Notion is not authorized in this session. Next action: tick all
+  three Done when items, set PR to https://github.com/vandatnguyen919/playaround/pull/85, Status
+  In review; Endpoints gain ME-01 (built early).
 - **Avatar, daily driver and public tabs** sections of Edit profile are not built (US-25,
   US-26). ME-02 answers 422 `not_editable_yet` for `dailyDriverBuildId` and `publicTabs`.
 - **My profile is the header only;** stats, sound signature, daily driver, badges and tabs are
