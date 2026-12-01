@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import app.keylab.community.domain.Follows;
 import app.keylab.community.domain.Profile;
 import app.keylab.community.domain.Profiles;
 import app.keylab.community.domain.Visit;
@@ -19,19 +20,30 @@ import org.springframework.transaction.annotation.Transactional;
 public class ViewProfiles {
 
     private final Profiles profiles;
+    private final Follows follows;
 
-    ViewProfiles(Profiles profiles) {
+    ViewProfiles(Profiles profiles, Follows follows) {
         this.profiles = profiles;
+        this.follows = follows;
+    }
+
+    /** The viewer's follow of the owner, if any (US-18). */
+    @Transactional(readOnly = true)
+    public Optional<Follows.Status> follow(UUID viewer, UUID owner) {
+        return follows.of(viewer, owner);
     }
 
     /**
      * @param viewer the signed-in caller, or null for a guest
+     * An approved (active) follower sees a private profile as anyone sees a public one (US-18).
+     *
      * @return empty when no one has this username
      */
     @Transactional(readOnly = true)
     public Optional<Visit> visit(String username, UUID viewer) {
         return profiles.byUsername(username)
-            .map((profile) -> Visit.of(profile, viewer, profiles.isPrivate(profile.owner()), false));
+            .map((profile) -> Visit.of(profile, viewer, profiles.isPrivate(profile.owner()),
+                    follows.of(viewer, profile.owner()).filter((s) -> s == Follows.Status.ACTIVE).isPresent()));
     }
 
     @Transactional(readOnly = true)

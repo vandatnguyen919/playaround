@@ -2,8 +2,8 @@ package app.keylab.community.domain;
 
 /**
  * Someone looking at a profile (SOC-01 to SOC-06, US-17). The owner sees
- * everything. A private profile is restricted for everyone else (approved
- * followers arrive with US-18): only its header shows.
+ * everything. A private profile is restricted for everyone else but its
+ * approved followers (US-18): only its header shows.
  *
  * @param own whether the viewer is the owner
  * @param restricted whether only the header may be shown

@@ -2045,6 +2045,13 @@ export interface components {
             publicTabs?: components["schemas"]["PublicTabs"];
             following?: boolean;
             followsYou?: boolean;
+            /**
+             * @description The caller's follow (US-18); `requested` while a private profile's owner has not approved it. `none` for guests and for the owner.
+             * @enum {string}
+             */
+            followStatus?: "none" | "following" | "requested";
+            /** @description SOC-01 only; true when the caller is the profile's owner. */
+            self?: boolean;
             /** @description Owner only; true when some of their collections are private (the lock on the Collections tab). */
             collectionsLocked?: boolean;
         };

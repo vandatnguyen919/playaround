@@ -17,6 +17,14 @@ import app.keylab.community.domain.PublicTabs;
 import app.keylab.community.domain.Visit;
 import app.keylab.community.query.ActivityFeed;
 import app.keylab.community.query.CollectionsView;
+import app.keylab.community.query.FollowsView;
+import app.keylab.community.application.FollowPeople;
+import app.keylab.community.domain.Follows;
+import app.keylab.shared.security.Roles;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import app.keylab.community.query.ProfileBuilds;
 import app.keylab.community.query.ProfileOverview;
 import app.keylab.shared.UserId;
@@ -34,7 +42,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * US-17: someone's profile as a visitor sees it. SOC-01 the profile, SOC-02
+ * US-17, US-18: someone's profile as a visitor sees it, and following them. SOC-01 the profile, SOC-02
  * their builds, SOC-04 and SOC-05 their collections, SOC-06 their activity.
  * Guests are welcome. A private profile shows only its header
  * ({@code restricted: true}) and its lists answer {@code 403 profile_private};
@@ -51,9 +59,13 @@ class PeopleController {
     private final ProfileBuilds builds;
     private final CollectionsView collections;
     private final ActivityFeed activity;
+    private final FollowsView followsView;
+    private final FollowPeople followPeople;
 
     PeopleController(ViewProfiles viewProfiles, ProfileOverview overview, ProfileBuilds builds,
-            CollectionsView collections, ActivityFeed activity) {
+            CollectionsView collections, ActivityFeed activity, FollowsView followsView, FollowPeople followPeople) {
+        this.followsView = followsView;
+        this.followPeople = followPeople;
         this.viewProfiles = viewProfiles;
         this.overview = overview;
         this.builds = builds;
@@ -69,6 +81,7 @@ class PeopleController {
         Profile profile = visit.profile();
         Map<String, Object> body = new LinkedHashMap<>(ProfileJson.header(profile));
         body.put("restricted", visit.restricted());
+        body.put("self", visit.own());
         if (!visit.restricted()) {
             ProfileOverview.Overview o = overview.of(profile.owner(), visit.own());
             body.put("stats", o.stats());
@@ -80,10 +93,60 @@ class PeopleController {
             body.put("publicTabs", ProfileJson.tabs(profile.tabs()));
             body.put("collectionsLocked", visit.own() && collections.hasPrivate(profile.owner()));
         }
-        // Follows arrive with US-18.
-        body.put("following", false);
-        body.put("followsYou", false);
+        // US-18: the caller's follow ("requested" while a private profile's owner has not approved it).
+        Follows.Status mine = viewer == null || visit.own() ? null
+                : viewProfiles.follow(viewer, profile.owner()).orElse(null);
+        body.put("following", mine == Follows.Status.ACTIVE);
+        body.put("followStatus", mine == null ? "none" : mine == Follows.Status.ACTIVE ? "following" : "requested");
+        body.put("followsYou", viewer != null && !visit.own() && viewProfiles.follow(profile.owner(), viewer)
+            .filter((s) -> s == Follows.Status.ACTIVE).isPresent());
         return ResponseEntity.ok().cacheControl(NO_STORE).body(body);
+    }
+
+    /** SOC-07: follow, or ask to follow a private profile ({@code 202 requested}). Idempotent. */
+    @PutMapping("/v1/me/following/{username}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Map<String, Object>> follow(@PathVariable String username, @AuthenticationPrincipal Jwt jwt) {
+        Follows.Status status = followPeople.follow(viewer(jwt), jwt.getClaimAsString("name"),
+                jwt.getClaimAsString("preferred_username"), username);
+        boolean requested = status == Follows.Status.REQUESTED;
+        return ResponseEntity.status(requested ? HttpStatus.ACCEPTED : HttpStatus.OK)
+            .cacheControl(NO_STORE)
+            .body(Map.of("status", requested ? "requested" : "following"));
+    }
+
+    /** SOC-07: unfollow, or cancel a request. Idempotent. */
+    @DeleteMapping("/v1/me/following/{username}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> unfollow(@PathVariable String username, @AuthenticationPrincipal Jwt jwt) {
+        followPeople.unfollow(viewer(jwt), username);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** SOC-08: who follows them, newest first. */
+    @GetMapping("/v1/users/{username}/followers")
+    ResponseEntity<PageResult<Map<String, Object>>> followers(@PathVariable String username, PageQuery page,
+            @AuthenticationPrincipal Jwt jwt) {
+        Visit visit = openProfile(username, viewer(jwt));
+        return people(paged(() -> followsView.followers(visit.profile().owner(), page)));
+    }
+
+    /** SOC-08: whom they follow, newest first. */
+    @GetMapping("/v1/users/{username}/following")
+    ResponseEntity<PageResult<Map<String, Object>>> following(@PathVariable String username, PageQuery page,
+            @AuthenticationPrincipal Jwt jwt) {
+        Visit visit = openProfile(username, viewer(jwt));
+        return people(paged(() -> followsView.following(visit.profile().owner(), page)));
+    }
+
+    private ResponseEntity<PageResult<Map<String, Object>>> people(PageResult<FollowsView.Person> rows) {
+        Map<UUID, Profile> refs = profiles(rows.data().stream().map(FollowsView.Person::id)
+            .collect(Collectors.toSet()));
+        List<Map<String, Object>> data = rows.data().stream().map((p) -> refs.get(p.id()))
+            .filter(java.util.Objects::nonNull)
+            .map(ProfileJson::ref)
+            .toList();
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(new PageResult<>(data, rows.page()));
     }
 
     /** SOC-02: public builds, newest first; all of them for the owner. */
@@ -243,13 +306,19 @@ class PeopleController {
                 "user_not_found", "User not found", "There is no one with this username."));
     }
 
-    /** The profile, when the viewer may open this tab of it. */
-    private Visit open(String username, UUID viewer, PublicTabs.Tab tab) {
+    /** The profile, when it is not restricted for the viewer. */
+    private Visit openProfile(String username, UUID viewer) {
         Visit visit = visit(username, viewer);
         if (visit.restricted()) {
             throw ApiProblem.of(ProblemTypes.FORBIDDEN, "profile_private", "This profile is private",
                     "Only people its owner approves can see it.");
         }
+        return visit;
+    }
+
+    /** The profile, when the viewer may open this tab of it. */
+    private Visit open(String username, UUID viewer, PublicTabs.Tab tab) {
+        Visit visit = openProfile(username, viewer);
         if (!visit.mayOpen(tab)) {
             throw ApiProblem.of(ProblemTypes.FORBIDDEN, "tab_private", "This tab is private",
                     "Its owner keeps it to themselves.");

@@ -341,9 +341,9 @@ As a member, I want to follow and unfollow people, and request to follow private
 
 **Done when**
 
-- [ ] PUT and DELETE /v1/me/following/{username} are idempotent
-- [ ] Private profiles answer 202 requested; button shows Requested
-- [ ] Followers and following lists page by cursor
+- [x] PUT and DELETE /v1/me/following/{username} are idempotent
+- [x] Private profiles answer 202 requested; button shows Requested
+- [x] Followers and following lists page by cursor
 
 ### US-19 · Try their setup in the playground
 

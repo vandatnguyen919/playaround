@@ -24,9 +24,9 @@ import org.springframework.stereotype.Component;
  * badges, worked out from the member's builds as {@code builds} answers them.
  *
  * <ul>
- * <li>Stats: builds and likes received are real counts; followers and
- * following arrive with follows (US-18) and switches tried has no source yet,
- * so they are left out and the app shows a placeholder.</li>
+ * <li>Stats: builds, likes received, followers and following (US-18) are
+ * real counts; switches tried has no source yet, so it is left out and the
+ * app shows a placeholder.</li>
  * <li>Sound signature: the switches of the member's builds. A switch's
  * "plays" are how many builds use it, the profile is the most used sound
  * profile, the position is where those profiles sit between deep (0) and
@@ -47,10 +47,12 @@ public class ProfileOverview {
 
     private final BuildsApi builds;
     private final SwitchCards switches;
+    private final FollowsView follows;
 
-    ProfileOverview(BuildsApi builds, SwitchCards switches) {
+    ProfileOverview(BuildsApi builds, SwitchCards switches, FollowsView follows) {
         this.builds = builds;
         this.switches = switches;
+        this.follows = follows;
     }
 
     /** A profile's overview. */
@@ -69,7 +71,11 @@ public class ProfileOverview {
     public Overview of(UUID owner, boolean own) {
         List<BuildSummary> all = builds.ofOwner(owner, true);
         List<BuildSummary> shown = own ? all : all.stream().filter((b) -> "public".equals(b.visibility())).toList();
-        return new Overview(stats(shown), signature(shown), badges(all));
+        Map<String, Object> stats = stats(shown);
+        FollowsView.Counts counts = follows.counts(owner);
+        stats.put("followers", counts.followers());
+        stats.put("following", counts.following());
+        return new Overview(stats, signature(shown), badges(all));
     }
 
     static Map<String, Object> stats(List<BuildSummary> shown) {

@@ -1,4 +1,4 @@
-import { get, type Schemas } from './client.ts'
+import { get, keylab, type Schemas } from './client.ts'
 import type { Build } from './builds.ts'
 
 // Someone's profile as visitors see it (US-17): SOC-01 the profile, SOC-02
@@ -33,5 +33,28 @@ export function getCollection(id: string): Promise<Collection> {
 
 export async function listUserActivity(username: string, query: PageQuery = {}): Promise<Page<ActivityItem>> {
   const page = await get('/users/{username}/activity', { path: { username }, query })
+  return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
+}
+
+export type UserRef = Schemas['UserRef']
+export type FollowStatus = 'following' | 'requested'
+
+/** SOC-07 (US-18): follow, or ask to follow a private profile. Idempotent. */
+export async function follow(username: string): Promise<FollowStatus> {
+  const { data } = await keylab.put<{ status: FollowStatus }>(`/me/following/${encodeURIComponent(username)}`)
+  return data.status
+}
+
+/** SOC-07: unfollow, or cancel a request. Idempotent. */
+export async function unfollow(username: string): Promise<void> {
+  await keylab.delete(`/me/following/${encodeURIComponent(username)}`)
+}
+
+/** SOC-08: who follows them, or whom they follow, newest first. */
+export async function listPeople(username: string, which: 'followers' | 'following', query: PageQuery = {}): Promise<Page<UserRef>> {
+  const page =
+    which === 'followers'
+      ? await get('/users/{username}/followers', { path: { username }, query })
+      : await get('/users/{username}/following', { path: { username }, query })
   return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
 }

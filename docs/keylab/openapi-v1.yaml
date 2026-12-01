@@ -1581,7 +1581,9 @@ paths:
       tags:
       - Social
       summary: Follow (or request to follow)
-      description: '**SOC-07** · access: Member · stories: US-18 · module: `community`'
+      description: '**SOC-07** · access: Member · stories: US-18 · module: `community`. Idempotent:
+        following again answers as the first time did. `202 requested` on a private profile until
+        its owner approves. 404 `user_not_found`; 409 `cannot_follow_self`.'
       x-endpoint-id: SOC-07
       x-module: community
       x-stories:
@@ -1618,7 +1620,8 @@ paths:
       tags:
       - Social
       summary: Unfollow
-      description: '**SOC-07** · access: Member · stories: US-18 · module: `community`'
+      description: '**SOC-07** · access: Member · stories: US-18 · module: `community`. Ends a follow
+        or a request; idempotent, `204` even when there was none.'
       x-endpoint-id: SOC-07
       x-module: community
       x-stories:
@@ -1643,7 +1646,8 @@ paths:
       tags:
       - Social
       summary: Followers
-      description: '**SOC-08** · access: Public · stories: US-18 · module: `community`'
+      description: '**SOC-08** · access: Public · stories: US-18 · module: `community`. Active follows
+        only, newest first, paged by cursor. 403 `profile_private` on a restricted profile.'
       x-endpoint-id: SOC-08
       x-module: community
       x-stories:
@@ -4858,6 +4862,17 @@ components:
           type: boolean
         followsYou:
           type: boolean
+        followStatus:
+          type: string
+          description: The caller's follow (US-18); `requested` while a private profile's owner
+            has not approved it. `none` for guests and for the owner.
+          enum:
+          - none
+          - following
+          - requested
+        self:
+          type: boolean
+          description: SOC-01 only; true when the caller is the profile's owner.
         collectionsLocked:
           type: boolean
           description: Owner only; true when some of their collections are private (the lock on the

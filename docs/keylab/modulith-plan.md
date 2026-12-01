@@ -215,10 +215,11 @@ not inside a story.
         application/   OpenProfile (ME-01, makes the profile on first use),
                        EditProfile (ME-02), CheckUsername (ME-03),
                        ClearDailyDriver (US-26), ChangeAvatar (ME-04, ME-05),
-                       ViewProfiles and RecordActivity (US-17)
+                       ViewProfiles and RecordActivity (US-17), FollowPeople
+                       (SOC-07, US-18)
         query/         ProfileBuilds: builds on profiles, through BuildsApi;
                        ProfileOverview (US-16): stats, sound signature, badges;
-                       CollectionsView, ActivityFeed (US-17)
+                       CollectionsView, ActivityFeed (US-17), FollowsView (US-18)
         adapter/in/web/          ProfileController, ProfileJson, BuildViews,
                                  CommunityProblems, PeopleController (SOC-01 to
                                  SOC-06, US-17)
