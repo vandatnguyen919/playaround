@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import './toast.css'
 
 // Toast.dc.html: success, error or info, with an optional action link.
 

@@ -41,6 +41,15 @@ public class ApiProblem extends RuntimeException {
         return new ApiProblem(type, code, title, detail, List.of());
     }
 
+    /**
+     * Any type with its own code and the fields it is about, such as a 409
+     * {@code username_taken} that names {@code /username} so a form can show
+     * it next to the field.
+     */
+    public static ApiProblem of(ProblemTypes type, String code, String title, List<FieldError> errors) {
+        return new ApiProblem(type, code, title, null, errors);
+    }
+
     /** 422 with one entry per invalid field. */
     public static ApiProblem validation(List<FieldError> errors) {
         return new ApiProblem(ProblemTypes.VALIDATION, ProblemTypes.VALIDATION.code(),

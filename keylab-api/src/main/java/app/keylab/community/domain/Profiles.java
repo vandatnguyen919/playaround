@@ -1,0 +1,33 @@
+package app.keylab.community.domain;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+
+/** Outbound port: where {@link Profile}s are kept ({@code community.profiles}). */
+@SecondaryPort
+public interface Profiles {
+
+    Optional<Profile> load(UUID owner);
+
+    /**
+     * Writes a member's first profile unless they have one already or its
+     * username is taken.
+     *
+     * @return false when nothing was written
+     */
+    boolean addIfAbsent(Profile profile);
+
+    /** Whether a member other than {@code except} has this username. */
+    boolean isTaken(String username, UUID except);
+
+    /**
+     * Writes the profile's fields, only while it is still at the version it
+     * was loaded at.
+     *
+     * @throws ProfileChangedMeanwhile when another change got in first
+     * @throws UsernameTaken when another member took the username meanwhile
+     */
+    void save(Profile profile);
+}

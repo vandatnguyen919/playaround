@@ -361,7 +361,7 @@ export interface paths {
         };
         /**
          * My profile
-         * @description **ME-01** · access: Member · stories: US-16 · module: `community`
+         * @description **ME-01** · access: Member · stories: US-16, US-24 · module: `community`. The first call makes the profile from the Keycloak name and username. Until US-16, only the header fields, links and roles are filled.
          */
         get: operations["getMe"];
         put?: never;
@@ -2051,18 +2051,21 @@ export interface components {
             roles: ("keylab-user" | "keylab-viewer" | "keylab-editor" | "keylab-admin")[];
             onboarded?: boolean;
         };
-        /** @description JSON Merge Patch. */
+        /** @description JSON Merge Patch: null removes a field (bio, location and links become empty). A taken username is 409 `username_taken` with an `errors` entry for `/username`; every other bad field is in one 422. `dailyDriverBuildId` and `publicTabs` answer 422 `not_editable_yet` until US-26. */
         ProfilePatch: {
             displayName?: string;
             username?: string;
-            bio?: string;
-            location?: string;
+            bio?: string | null;
+            location?: string | null;
             links?: {
-                website?: string;
-                youtube?: string;
-                instagram?: string;
-                discord?: string;
-            };
+                /** @description http or https URL with a domain. */
+                website?: string | null;
+                /** @description The handle, without youtube.com/@. */
+                youtube?: string | null;
+                /** @description The handle, without instagram.com/. */
+                instagram?: string | null;
+                discord?: string | null;
+            } | null;
             /** Format: uuid */
             dailyDriverBuildId?: string | null;
             publicTabs?: components["schemas"]["PublicTabs"];

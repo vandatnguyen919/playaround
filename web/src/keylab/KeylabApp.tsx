@@ -18,6 +18,8 @@ import LandingPage from './site/LandingPage.tsx'
 import SharedBuildPage from './site/SharedBuildPage.tsx'
 import OnboardingPage from './onboarding/OnboardingPage.tsx'
 import PlaygroundPage from './playground/PlaygroundPage.tsx'
+import MyProfilePage from './profile/MyProfilePage.tsx'
+import EditProfilePage from './profile/EditProfilePage.tsx'
 
 // The KeyLab app, under /keylab. The gateway serves index.html for /keylab/**
 // (SpaConfig), and main.tsx loads this chunk for those paths only.
@@ -77,7 +79,9 @@ const router = createBrowserRouter([
       { path: 'keycaps', element: <KeycapsPage /> },
       { path: 'case', element: <CasePage /> },
       { path: 'builds', element: <BuildsPage /> },
-      { path: 'profile', element: <Placeholder label="Profile" title="Profile" /> },
+      // My profile (header from US-24; the rest is US-16) and Edit profile (US-24).
+      { path: 'profile', element: <MyProfilePage /> },
+      { path: 'profile/edit', element: <EditProfilePage /> },
       { path: 'settings', element: <Placeholder label="Settings" title="Settings" /> },
       { path: '*', element: <Placeholder label="404" title="Nothing here" /> },
     ],

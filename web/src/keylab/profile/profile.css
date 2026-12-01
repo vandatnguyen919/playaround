@@ -1,0 +1,524 @@
+/* Edit profile (EditProfileDesktop, EditProfileMobile) and the profile
+   header (ComponentsProfile "Profile header"). US-24. */
+
+.pf .h2 {
+  font-size: 26px;
+  line-height: 28px;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+
+.pf .sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.pf .tl {
+  font-weight: 900;
+  text-decoration: none;
+  border-bottom: 2.5px solid transparent;
+  color: inherit;
+}
+
+.pf .tl:hover {
+  border-bottom-color: currentColor;
+}
+
+/* --- Form controls ----------------------------------------------------------- */
+
+.pf .inp {
+  width: 100%;
+  min-height: 48px;
+  border: 3px solid #000;
+  border-radius: 0;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+  background: #fff;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.pf .inp:focus {
+  background: #fff1c7;
+}
+
+.pf textarea.inp {
+  padding: 10px 12px;
+  min-height: 96px;
+  resize: vertical;
+  line-height: 22px;
+}
+
+.pf .inp[aria-invalid='true'] {
+  border-color: #b3261e;
+  background: #fff5f2;
+}
+
+.pf .fg {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pf .fg > label,
+.pf .fg-label {
+  font-size: 15px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf .fg-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border: 2px solid #000;
+}
+
+.pf .err {
+  margin: 0;
+  color: #8c1d18;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 800;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.pf .err svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.pf .ok {
+  margin: 0;
+  color: #1e5b0f;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 800;
+}
+
+.pf .hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 600;
+}
+
+.pf .pre {
+  display: flex;
+  align-items: stretch;
+}
+
+.pf .pre > span {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 3px solid #000;
+  border-right: 0;
+  background: #fff1c7;
+  font-family: 'Space Mono', ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 4px 4px 0 #000;
+}
+
+/* --- Edit profile page ------------------------------------------------------- */
+
+.ep-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 3px solid var(--text);
+}
+
+.ep-head-title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ep-back-icon {
+  display: none;
+}
+
+.ep-head .sub {
+  max-width: 420px;
+}
+
+.ep-alert {
+  border: 3px solid #000;
+  background: #ffc9be;
+  color: #000;
+  padding: 12px 16px;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.ep-body {
+  display: flex;
+  gap: 30px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.ep-cards {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.ep-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 6px 6px 0 #000;
+}
+
+.ep-card-head .sub {
+  margin-top: 4px;
+}
+
+.ep-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.ep-preview {
+  flex: 1 1 320px;
+  min-width: 300px;
+  position: sticky;
+  top: 24px;
+}
+
+.ep-preview-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--sky);
+  color: #000;
+}
+
+.ep-preview-frame {
+  border: 3px solid #000;
+  background: #fff;
+  padding: 14px;
+}
+
+.ep-preview-note {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ep-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin: 0 -34px -40px;
+  padding: 14px 34px;
+  background: var(--bg);
+  border-top: 3px solid var(--text);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ep-status {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  flex: 1 1 260px;
+}
+
+.ep-bar .kc.primary {
+  min-width: 190px;
+}
+
+.ep-bar .kc[aria-disabled='true'] {
+  background: #e6e1d3;
+  color: #3a3a3a;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ep-skel {
+  background: #e9e2cf;
+  border: 2.5px solid #000;
+  animation: ep-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes ep-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* --- Profile header ---------------------------------------------------------- */
+
+.ph {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  color: var(--text);
+}
+
+.ph-avatar {
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border: 4px solid #000;
+  box-shadow: 6px 6px 0 #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: #000;
+}
+
+.ph-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ph-name {
+  margin: 0;
+  font-size: 52px;
+  line-height: 50px;
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+
+.ph-handle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ph-plan {
+  background: #fff;
+  color: #000;
+}
+
+.ph-plan.pro {
+  background: var(--indigo);
+  color: var(--acc);
+}
+
+.ph-bio {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.ph-meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ph-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ph-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-self: flex-start;
+}
+
+/* The compact header: the Edit profile preview and phones. */
+.ph.compact {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ph.compact .ph-top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.ph.compact .ph-avatar {
+  width: 80px;
+  height: 80px;
+  border-width: 3px;
+  box-shadow: 4px 4px 0 #000;
+  font-size: 34px;
+}
+
+.ph.compact .ph-name {
+  font-size: 30px;
+  line-height: 30px;
+  letter-spacing: -0.045em;
+}
+
+.ph.compact .ph-bio {
+  font-size: 14.5px;
+  line-height: 20px;
+}
+
+.ph.compact .ph-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-self: stretch;
+}
+
+.ph.compact .ph-actions .wide {
+  grid-column: 1 / -1;
+}
+
+.ph.compact .ph-actions .kc {
+  width: 100%;
+}
+
+.ph-follow {
+  background: var(--lime);
+}
+
+/* My profile (US-24 builds the header; the rest of the page is US-16). */
+.mp-head {
+  border: 3px dashed var(--text);
+  padding: 20px;
+}
+
+@media (max-width: 1023px) {
+  .ep-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .ep-head {
+    align-items: center;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 12px;
+    padding-bottom: 10px;
+  }
+
+  .ep-head .sub,
+  .ep-back-link {
+    display: none;
+  }
+
+  .ep-back-icon {
+    display: inline-flex;
+  }
+
+  .ep-head .h1 {
+    font-size: 30px;
+    line-height: 30px;
+  }
+
+  .ep-cards {
+    gap: 22px;
+  }
+
+  .ep-two {
+    grid-template-columns: 1fr;
+  }
+
+  /* Above the tab bar, which is fixed at the bottom on phones. */
+  .ep-bar {
+    bottom: 89px;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .ep-status {
+    flex: 1 1 100%;
+  }
+
+  .ep-bar .kc {
+    flex: 1 1 0;
+    min-height: 54px;
+  }
+
+  .ep-bar .kc.primary {
+    flex: 1.4 1 0;
+    min-width: 0;
+  }
+
+  .ph:not(.compact) {
+    flex-direction: column;
+  }
+
+  .ph:not(.compact) .ph-avatar {
+    width: 80px;
+    height: 80px;
+    font-size: 34px;
+  }
+
+  .ph:not(.compact) .ph-name {
+    font-size: 30px;
+    line-height: 30px;
+  }
+
+  .mp-head {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-skel {
+    animation: none;
+  }
+}
+
+/* Page rhythm: the sections of both profile pages sit 30 px apart (20 on phones). */
+.pf {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+@media (max-width: 767px) {
+  .pf {
+    gap: 20px;
+  }
+}

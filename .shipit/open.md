@@ -55,6 +55,48 @@ Vite dev server. An uncached BLD-10 call took 24 ms locally. Left:
   were heard, with silent WAVs. Next action: after deploy, open `/keylab/mods` on
   app.tickin.me and listen.
 
+## US-24 Edit name, username, bio, location and links (2026-12-01, stacked on PR #83, no PR yet)
+
+KL3's first story, on `feat/us-24-edit-profile` (from `feat/us-01-onboarding`).
+keylab-api: `community` goes ports and adapters from here (`domain/Profile`, `Usernames`,
+`ProfileRules`, port `Profiles`; `application/OpenProfile`, `EditProfile`, `CheckUsername`;
+`adapter/in/web/ProfileController`, `CommunityProblems`; `adapter/out/persistence/JdbcProfiles`;
+table `community.profiles` in `V3__profiles.sql`), checked by the new `CommunityArchitectureTest`;
+onboarding stays thin. ME-02 `PATCH /v1/me/profile` (Merge Patch, If-Match; 409
+`username_taken` names `/username`; one 422 for the rest), ME-03 availability (`invalid`,
+`reserved`, `taken`; your own name is available), and ME-01 `GET /v1/me` early, with the header
+fields, links, roles and the ETag. `shared`: `ApiProblem.of(type, code, title, errors)`. Web:
+`/keylab/profile/edit` (EditProfileDesktop, EditProfileMobile: About you, Links, preview, save
+bar; live check 650 ms after typing) and `/keylab/profile` with the header and the "Profile
+saved" toast. The toast styles moved from `admin.css` to `admin/toast.css`.
+Specs updated: user-stories.md (ticked), api-design-v1.md (ME-01 to ME-03), openapi-v1.yaml
+(ME-01 note, `ProfilePatch` limits, nullable fields, `not_editable_yet`), database-design.md
+(`community.profiles` stands in for `users`), modulith-plan.md (community tree).
+Verified: all 198 keylab-api tests (new `ProfileApiTest` 6, `ProfileTest` 5,
+`CommunityArchitectureTest` 4; `KeycloakTokenIntegrationTest` timed out starting its Keycloak
+container once and passed on a re-run); web unit tests (96, 6 new), `tsc`, lint, `check:api`;
+new `keylab-edit-profile.spec.ts` (desktop flow and phone) with the KeyLab e2e suite against the
+local stack, keylab-api restarted from the new jar; desktop, error and phone screenshots checked
+against the design. Left:
+
+- **Notion ticket not updated:** Notion is not authorized in this session. When the PR opens:
+  tick all three Done when items, set PR, Status In review; Endpoints gain ME-01 (built early).
+- **Avatar, daily driver and public tabs** sections of Edit profile are not built (US-25,
+  US-26). ME-02 answers 422 `not_editable_yet` for `dailyDriverBuildId` and `publicTabs`.
+- **My profile is the header only;** stats, sound signature, daily driver, badges and tabs are
+  US-16. "Share profile" is not built (no story names it). The sidebar still says "ME / Your
+  profile" instead of the member's initials and handle.
+- **Phone layout keeps the app's top bar and tab bar;** EditProfileMobile is drawn full screen.
+  The save bar sits above the tab bar.
+- **Copy not in the design:** "Your profile changed elsewhere" / "Reload to see the latest
+  version, then make your edits again." (412), "Use 40 characters or fewer." (and 160 for bio),
+  "Your profile could not be loaded." with Try again, "Saving…".
+- **New limits:** location ≤ 40 (the design's `maxlength`), website ≤ 200. Reserved usernames
+  (`admin`, `keylab`, `support`, …) are 422 `username_reserved` with the design's "is taken" text.
+- **No per-endpoint rate limit on ME-03;** the gateway's general limit applies (api-design open
+  question). The check waits 650 ms after typing, so one call per pause.
+- **Plan is always `free`** until billing (US-31).
+
 ## US-01 Onboarding: experience, sound, layout (2026-11-30, PR #83, stacked on PR #82)
 
 keylab-api: ME-06 in `community`, its first story, built thin (`community/onboarding/`:
