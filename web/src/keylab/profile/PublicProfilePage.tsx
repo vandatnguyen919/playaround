@@ -11,6 +11,7 @@ import ProfileHeader from './ProfileHeader.tsx'
 import { ActivityPanel, CollectionsPanel, ListProblem, LoadMore, useUserActivity, useUserBuilds, useUserCollections, useUserLikes } from './ProfileLists.tsx'
 import { LikedPanel } from './LikedPanel.tsx'
 import { CollectButton } from './CollectionParts.tsx'
+import { CopyBuildButton } from './CopyBuildButton.tsx'
 import { BadgeList, DailyDriverCard, EmptyPanel, ProfileBuild, ProfileTabBar, SoundSignatureCard, StatTiles, TabPanel } from './ProfileSections.tsx'
 import { joinedLabel } from './profileForm.ts'
 import type { TabKey } from './profileView.ts'
@@ -234,7 +235,7 @@ function Profile({
                         pinned={b.id === dailyDriver?.id}
                         foot={
                           <div className="lk-foot">
-                            <span />
+                            {user.self ? <span /> : <CopyBuildButton build={b} names={names} notify={notify} />}
                             <CollectButton target={{ kind: 'build', id: b.id }} name={b.name} notify={notify} />
                           </div>
                         }

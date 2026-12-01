@@ -31,6 +31,7 @@ public final class Build {
     private final Instant createdAt;
     private Instant updatedAt;
     private Instant deletedAt;
+    private UUID copiedFrom;
     private final List<BuildEvent> events = new ArrayList<>();
 
     private Build(UUID id, UUID ownerId, String name, Visibility visibility, BuildVersion current, long version,
@@ -57,6 +58,30 @@ public final class Build {
                 new BuildVersion(1, parts, keycaps, sound), 1, now, now);
         build.events.add(new BuildEvent.Created());
         return build;
+    }
+
+    /**
+     * BLD-06 (US-15): a private copy of someone's public build, owned by
+     * {@code newOwner}, at version 1 with the source's current parts, credited
+     * to the source in {@link #copiedFrom()}.
+     *
+     * @throws BuildNotFound when the source is not public: only public builds are copied
+     */
+    public static Build copyOf(Build source, UUID id, UUID newOwner, Instant now) {
+        if (source.visibility != Visibility.PUBLIC) {
+            throw new BuildNotFound();
+        }
+        BuildVersion from = source.current;
+        Build copy = new Build(id, newOwner, source.name, Visibility.PRIVATE,
+                new BuildVersion(1, from.parts(), from.keycaps(), from.sound()), 1, now, now);
+        copy.copiedFrom = source.id;
+        copy.events.add(new BuildEvent.Created());
+        return copy;
+    }
+
+    /** The build this one was copied from (US-15); null for one made in the builder. Set only on a new copy. */
+    public UUID copiedFrom() {
+        return copiedFrom;
     }
 
     /** A build as it was stored, for the persistence adapter. */
