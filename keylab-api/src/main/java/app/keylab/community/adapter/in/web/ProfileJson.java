@@ -13,6 +13,7 @@ import app.keylab.community.domain.Profile;
 import app.keylab.community.domain.ProfileEdit;
 import app.keylab.community.domain.ProfileFields;
 import app.keylab.community.domain.PublicTabs;
+import app.keylab.community.query.ProfileOverview;
 import app.keylab.shared.problem.ApiProblem;
 import app.keylab.shared.problem.FieldError;
 
@@ -54,14 +55,17 @@ final class ProfileJson {
         return body;
     }
 
-    /** The {@code Me} schema; stats, sound signature and badges arrive with US-16. */
+    /** The {@code Me} schema: header, stats, sound signature, daily driver, badges and tabs. */
     static Map<String, Object> me(Profile profile, String email, Collection<String> roles,
-            Map<String, Object> dailyDriver) {
+            Map<String, Object> dailyDriver, ProfileOverview.Overview overview) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", profile.owner());
         body.putAll(header(profile));
         body.put("restricted", false);
+        body.put("stats", overview.stats());
+        body.put("soundSignature", overview.soundSignature());
         body.put("dailyDriver", dailyDriver);
+        body.put("badges", overview.badges());
         body.put("publicTabs", tabs(profile.tabs()));
         if (email != null) {
             body.put("email", email);

@@ -1993,6 +1993,7 @@ export interface components {
             /** Format: date-time */
             earnedAt?: string;
         };
+        /** @description A count with no source yet is left out (followers and following until US-18, switchesTried until switches tried are recorded); the app shows a placeholder. */
         ProfileStats: {
             builds?: number;
             likesReceived?: number;
@@ -2000,8 +2001,10 @@ export interface components {
             following?: number;
             switchesTried?: number;
         };
+        /** @description Worked out from the member's builds (US-16). `plays` is how many builds use the switch; `position` is where the builds' sound profiles sit from deep (0) to bright (100); `layout` is the most used layout and `layoutShare` its share (0 to 1). Null without builds. */
         SoundSignature: {
             profile?: components["schemas"]["SoundProfile"];
+            position?: number;
             mostPlayed?: {
                 switch?: components["schemas"]["SwitchSummary"];
                 plays?: number;

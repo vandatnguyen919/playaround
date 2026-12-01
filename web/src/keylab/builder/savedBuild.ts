@@ -223,3 +223,30 @@ export function nameError(name: string): string | null {
   if ([...trimmed].length > NAME_MAX) return `Keep the name to ${NAME_MAX} characters.`
   return null
 }
+
+/**
+ * A saved build as the builder's build on hand, for "Open in builder" (US-16):
+ * its parts, with each mod at its level's place in the mod's levels (a toggle
+ * mod is 1). `saved` points at it only when it is the member's own build, so
+ * saving changes it; someone else's build opens as a new one.
+ */
+export function builderStateOf(build: Build, mods: Mod[], own: boolean, spec = ''): BuildState {
+  const levels: Record<string, number> = {}
+  for (const picked of build.mods ?? []) {
+    const mod = mods.find((m) => m.slug === picked.slug)
+    const at = mod?.levels && picked.level ? mod.levels.indexOf(picked.level) : -1
+    levels[picked.slug] = at > 0 ? at : 1
+  }
+  const state: BuildState = {
+    layout: build.layout as BuildState['layout'],
+    switch: build.switch?.slug,
+    mods: levels,
+    keycapSet: build.keycaps?.set ?? undefined,
+    case: build.case ? { material: build.case.material, color: build.case.color, plate: build.case.plate, mount: build.case.mount } : undefined,
+    deskPad: build.deskPad ?? undefined,
+  }
+  if (own && build.id) {
+    state.saved = { id: build.id, name: build.name, version: build.version ?? 1, spec }
+  }
+  return state
+}

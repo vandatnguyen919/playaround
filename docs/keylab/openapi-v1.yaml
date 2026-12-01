@@ -4737,6 +4737,8 @@ components:
       - name
     ProfileStats:
       type: object
+      description: A count with no source yet is left out (followers and following until US-18,
+        switchesTried until switches tried are recorded); the app shows a placeholder.
       properties:
         builds:
           type: integer
@@ -4750,9 +4752,16 @@ components:
           type: integer
     SoundSignature:
       type: object
+      description: Worked out from the member's builds (US-16). `plays` is how many builds use the
+        switch; `position` is where the builds' sound profiles sit from deep (0) to bright (100);
+        `layout` is the most used layout and `layoutShare` its share (0 to 1). Null without builds.
       properties:
         profile:
           $ref: '#/components/schemas/SoundProfile'
+        position:
+          type: integer
+          minimum: 0
+          maximum: 100
         mostPlayed:
           type: array
           items:

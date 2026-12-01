@@ -13,6 +13,7 @@ import app.keylab.community.domain.Avatar;
 import app.keylab.community.domain.AvatarImages;
 import app.keylab.community.domain.Profile;
 import app.keylab.community.query.ProfileBuilds;
+import app.keylab.community.query.ProfileOverview;
 import app.keylab.shared.UserId;
 import app.keylab.shared.concurrency.ETags;
 import app.keylab.shared.concurrency.IfMatch;
@@ -41,8 +42,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * US-24, US-26: ME-01 {@code GET /v1/me} (the header fields so far; US-16 adds the
- * rest), ME-02 {@code PATCH /v1/me/profile} (JSON Merge Patch with
+ * US-24, US-26, US-16: ME-01 {@code GET /v1/me} (header, stats, sound
+ * signature, daily driver, badges, tabs), ME-02 {@code PATCH /v1/me/profile} (JSON Merge Patch with
  * If-Match) and ME-03 {@code GET /v1/usernames/{username}/availability}.
  * Members only. The first read makes the member's profile.
  */
@@ -58,10 +59,12 @@ class ProfileController {
     private final CheckUsername checkUsername;
     private final ProfileBuilds profileBuilds;
     private final ChangeAvatar changeAvatar;
+    private final ProfileOverview overview;
     private final JsonMapper json;
 
     ProfileController(OpenProfile openProfile, EditProfile editProfile, CheckUsername checkUsername,
-            ProfileBuilds profileBuilds, ChangeAvatar changeAvatar, JsonMapper json) {
+            ProfileBuilds profileBuilds, ChangeAvatar changeAvatar, ProfileOverview overview, JsonMapper json) {
+        this.overview = overview;
         this.changeAvatar = changeAvatar;
         this.profileBuilds = profileBuilds;
         this.openProfile = openProfile;
@@ -164,7 +167,7 @@ class ProfileController {
             .body(ProfileJson.me(profile, jwt.getClaimAsString("email"), roles(jwt), profileBuilds
                 .dailyDriver(profile.owner(), profile.dailyDriver())
                 .map((build) -> BuildViews.build(build, ProfileJson.ref(profile), null))
-                .orElse(null)));
+                .orElse(null), overview.of(profile.owner(), true)));
     }
 
     private static UUID member(Jwt jwt) {
