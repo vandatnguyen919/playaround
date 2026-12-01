@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import app.keylab.community.domain.AlreadyCollected;
 import app.keylab.community.domain.BuildNotFound;
+import app.keylab.community.domain.CannotBlockSelf;
+import app.keylab.community.domain.InvalidReport;
 import app.keylab.community.domain.CollectionChangedMeanwhile;
 import app.keylab.community.domain.CollectionNotFound;
 import app.keylab.community.domain.InvalidCollection;
@@ -66,6 +68,11 @@ class CommunityProblems {
             case AlreadyCollected again -> ApiProblem.of(ProblemTypes.CONFLICT, "already_in_collection",
                     "Already in this collection");
             case CollectionChangedMeanwhile changed -> ApiProblem.of(ProblemTypes.PRECONDITION_FAILED);
+            case InvalidReport invalid -> ApiProblem.validation(invalid.violations().stream()
+                .map((v) -> new FieldError(v.pointer(), v.code(), v.message()))
+                .toList());
+            case CannotBlockSelf self -> ApiProblem.of(ProblemTypes.CONFLICT, self.code(),
+                    "cannot_block_self".equals(self.code()) ? "You can't block yourself" : "You can't report yourself");
             case CannotFollowSelf self -> ApiProblem.of(ProblemTypes.CONFLICT, "cannot_follow_self",
                     "You can't follow yourself");
             default -> {
