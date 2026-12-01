@@ -211,9 +211,9 @@ As a member, I want a parts list for my build, so I can buy it.
 
 **Done when**
 
-- [ ] Case, plate, PCB, switches + 4 spares, keycaps, stabilizers and mods with quantities
-- [ ] Copy list button copies plain text
-- [ ] Shop links left as a placeholder
+- [x] Case, plate, PCB, switches + 4 spares, keycaps, stabilizers and mods with quantities
+- [x] Copy list button copies plain text
+- [x] Shop links left as a placeholder
 
 ### US-11 · Share card image of a build
 

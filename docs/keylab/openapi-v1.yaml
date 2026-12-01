@@ -4567,6 +4567,7 @@ components:
       type: object
     PartsList:
       type: object
+      description: What to buy, in BuildsDesktop's order. A part the build has not chosen still has its row, noted "Not chosen yet".
       properties:
         items:
           type: array
@@ -4575,10 +4576,30 @@ components:
             properties:
               part:
                 type: string
+                enum:
+                - case
+                - plate
+                - pcb
+                - switches
+                - keycaps
+                - stabilizers
+                - mod
               name:
                 type: string
+                examples:
+                - 65% aluminum case
               quantity:
                 type: integer
+                description: Switches are one per key plus 4 spares.
+              unit:
+                type: string
+                enum:
+                - each
+                - set
+                description: Whether the quantity counts pieces ("72×") or sets ("1 set").
+              note:
+                type: string
+                description: The short line beside the item, such as "Gasket mount" or "68 + 4 spare".
               shopUrl:
                 type:
                 - string
@@ -4586,7 +4607,11 @@ components:
                 description: Placeholder for now.
             required:
             - part
+            - name
             - quantity
+            - unit
+            - note
+            - shopUrl
       required:
       - items
     SoundRecipe:

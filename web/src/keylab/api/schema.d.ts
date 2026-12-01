@@ -1937,13 +1937,24 @@ export interface components {
         } & components["schemas"]["BuildParts"];
         /** @description JSON Merge Patch (RFC 7396) of BuildInput. */
         BuildPatch: Record<string, never>;
+        /** @description What to buy, in BuildsDesktop's order. A part the build has not chosen still has its row, noted "Not chosen yet". */
         PartsList: {
             items: {
-                part: string;
-                name?: string;
+                /** @enum {string} */
+                part: "case" | "plate" | "pcb" | "switches" | "keycaps" | "stabilizers" | "mod";
+                /** @example 65% aluminum case */
+                name: string;
+                /** @description Switches are one per key plus 4 spares. */
                 quantity: number;
+                /**
+                 * @description Whether the quantity counts pieces ("72×") or sets ("1 set").
+                 * @enum {string}
+                 */
+                unit: "each" | "set";
+                /** @description The short line beside the item, such as "Gasket mount" or "68 + 4 spare". */
+                note: string;
                 /** @description Placeholder for now. */
-                shopUrl?: string | null;
+                shopUrl: string | null;
             }[];
         };
         SoundRecipe: {

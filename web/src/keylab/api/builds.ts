@@ -7,6 +7,8 @@ import { API_BASE, get, keylab, type Schemas } from './client.ts'
 export type Build = Schemas['Build']
 export type BuildInput = Schemas['BuildInput']
 export type Layout = Build['layout']
+export type PartsList = Schemas['PartsList']
+export type PartsListItem = PartsList['items'][number]
 
 export type BuildsPage = { data: Build[]; nextPageToken: string | null }
 
@@ -42,6 +44,21 @@ export function shareImageFile(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
   return `${slug || 'keylab-build'}.png`
+}
+
+/** BLD-07 (US-10): what to buy for a build, for the same people as BLD-03. */
+export function getPartsList(id: string): Promise<PartsList> {
+  return get('/builds/{id}/parts-list', { path: { id } })
+}
+
+/** "72×" for pieces, "1 set" for a set (BuildsDesktop's quantity column). */
+export function quantityLabel(item: Pick<PartsListItem, 'quantity' | 'unit'>): string {
+  return item.unit === 'set' ? `${item.quantity} set` : `${item.quantity}×`
+}
+
+/** Copy list: one plain line per item, "1× 65% aluminum case (Gasket mount)". */
+export function partsListText(items: PartsListItem[]): string {
+  return items.map((i) => `${quantityLabel(i)} ${i.name}${i.note ? ` (${i.note})` : ''}`).join('\n')
 }
 
 /** BLD-02. Starts private. 422 names each part that is not offered any more. */

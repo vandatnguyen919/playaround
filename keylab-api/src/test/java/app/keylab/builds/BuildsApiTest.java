@@ -535,6 +535,41 @@ class BuildsApiTest extends IntegrationTest {
         mvc.perform(get(location + "/share-image")).andExpect(status().isNotFound());
     }
 
+    // --- US-10 parts list (BLD-07) ---------------------------------------------------------
+
+    @Test
+    void thePartsListNamesEachPartWithItsQuantityForTheSamePeopleAsTheBuild() throws Exception {
+        String publicBuild = create(nightThock("public"));
+        mvc.perform(get(publicBuild + "/parts-list"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"1\""))
+            .andExpect(header().string("Cache-Control", containsString("no-cache")))
+            .andExpect(jsonPath("$.items.length()").value(9))
+            .andExpect(jsonPath("$.items[0].part").value("case"))
+            .andExpect(jsonPath("$.items[0].name").value("65% aluminum case"))
+            .andExpect(jsonPath("$.items[0].note").value("Gasket mount"))
+            .andExpect(jsonPath("$.items[1].name").value("Brass plate"))
+            .andExpect(jsonPath("$.items[2].name").value("65% hot-swap PCB"))
+            .andExpect(jsonPath("$.items[3].part").value("switches"))
+            .andExpect(jsonPath("$.items[3].quantity").value(72))
+            .andExpect(jsonPath("$.items[3].unit").value("each"))
+            .andExpect(jsonPath("$.items[3].note").value("68 + 4 spare"))
+            .andExpect(jsonPath("$.items[4].part").value("keycaps"))
+            .andExpect(jsonPath("$.items[4].unit").value("set"))
+            .andExpect(jsonPath("$.items[4].note").value("PBT · Cherry"))
+            .andExpect(jsonPath("$.items[5].part").value("stabilizers"))
+            .andExpect(jsonPath("$.items[6].name").value("Light lube"))
+            .andExpect(jsonPath("$.items[8].part").value("mod"))
+            .andExpect(jsonPath("$.items[0].shopUrl").value(org.hamcrest.Matchers.nullValue()));
+
+        String privateBuild = create(nightThock(null));
+        mvc.perform(asMember(get(privateBuild + "/parts-list"))).andExpect(status().isOk());
+        mvc.perform(get(privateBuild + "/parts-list")).andExpect(status().isNotFound());
+        mvc.perform(bearer(get(privateBuild + "/parts-list"), memberToken(UUID.randomUUID())))
+            .andExpect(status().isNotFound());
+        mvc.perform(get(BUILDS + "/" + UUID.randomUUID() + "/parts-list")).andExpect(status().isNotFound());
+    }
+
     String nightThock(String visibility) {
         return """
                 { "name": "Night Thock 65", %s "layout": "65",
