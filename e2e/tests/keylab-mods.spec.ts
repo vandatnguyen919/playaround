@@ -115,7 +115,9 @@ test('each mod card plays before and after, and the meter moves with every toggl
     ['pe-foam', () => card(page, 'pe-foam').getByRole('switch', { name: 'PE foam / tape mod' })],
     ['o-rings', () => card(page, 'o-rings').getByRole('switch', { name: 'O-rings' })],
   ] as const) {
-    await control().click()
+    // Each toggle is heard: one key press and release. Waiting for both keeps
+    // a late release out of the next playOne.
+    await playOne(page, () => control().click())
     await expect.poll(() => position(page), { message: `meter after ${slug}` }).not.toBe(before)
     before = await position(page)
   }
@@ -131,7 +133,7 @@ test('each mod card plays before and after, and the meter moves with every toggl
     'O-ringsquieter · shorter',
   ])
   // Spring swap's levels carry no sound effect in the seed: the card works, the meter stays.
-  await card(page, 'spring-swap').getByRole('radio', { name: 'Heavier' }).click()
+  await playOne(page, () => card(page, 'spring-swap').getByRole('radio', { name: 'Heavier' }).click())
   await expect(page.getByTestId('status-spring-swap')).toHaveText('Heavier')
   await expect(page.getByTestId('mods-count')).toHaveText('6 of 6 mods applied')
   await page.screenshot({ path: testInfo.outputPath('mods-desktop.png'), fullPage: true })
@@ -251,6 +253,9 @@ test('the phone layout follows ModsMobile', async ({ page }, info) => {
   await expect(page.getByRole('button', { name: 'Reset to stock' })).toBeHidden()
   await expect(page.getByText(`${sw.name.toUpperCase()} · 65%`)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Sound shift' })).toBeHidden()
+  // The stock sound has loaded (the meter left the middle): a toggle before
+  // that pings with no sound for the press and only plays the release.
+  await expect(page.getByTestId('meter-phone')).toHaveAttribute('data-position', '0.38')
   await card(page, 'case-foam').getByRole('switch', { name: 'Case foam' }).click()
   await expect(page.getByTestId('mods-count')).toHaveText('1 of 6 mods applied')
   // The toggle is heard: one key press and release with the new sound.
