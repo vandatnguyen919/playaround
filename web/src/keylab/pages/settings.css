@@ -1,0 +1,56 @@
+/* Settings (AccountDesktop): sections of rows; Privacy · Blocked accounts so far (US-23). */
+
+.st {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.st-sec {
+  padding: 0;
+  overflow: hidden;
+}
+
+.st .sech {
+  padding: 14px 18px;
+  background: #fff1c7;
+  border-bottom: 3px solid #000;
+}
+
+.st-h {
+  font-size: 22px;
+}
+
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  min-height: 72px;
+}
+
+.st-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-label {
+  font-weight: 900;
+}
+
+.st-value {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .st-row {
+    flex-wrap: wrap;
+  }
+}

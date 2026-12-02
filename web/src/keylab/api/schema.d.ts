@@ -2052,6 +2052,8 @@ export interface components {
              * @enum {string}
              */
             followStatus?: "none" | "following" | "requested";
+            /** @description US-23; true when the caller blocked this person, so the menu offers Unblock. */
+            blocked?: boolean;
             /** @description US-19; false when the owner turned off "Let people try my setup". The app shows Try their setup only while this is true and there is a daily driver. */
             allowTrySetup?: boolean;
             /** @description SOC-01 only; true when the caller is the profile's owner. */

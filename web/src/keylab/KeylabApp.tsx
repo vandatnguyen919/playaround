@@ -3,6 +3,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import AppShell from './layout/AppShell.tsx'
 import { BuildPage, Placeholder } from './pages/Pages.tsx'
+import SettingsPage from './pages/SettingsPage.tsx'
 import BuildsPage from './pages/BuildsPage.tsx'
 import SwitchesPage from './pages/SwitchesPage.tsx'
 import ModsPage from './pages/ModsPage.tsx'
@@ -85,7 +86,8 @@ const router = createBrowserRouter([
       { path: 'profile/edit', element: <EditProfilePage /> },
       // Someone's public profile (US-17); guests welcome.
       { path: 'u/:username', element: <PublicProfilePage /> },
-      { path: 'settings', element: <Placeholder label="Settings" title="Settings" /> },
+      // Settings: Privacy · Blocked accounts so far (US-23).
+      { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <Placeholder label="404" title="Nothing here" /> },
     ],
   },

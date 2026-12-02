@@ -427,7 +427,7 @@ As a member, I want to report or block a profile.
 
 - [x] Report with a reason lands in the moderation queue
 - [x] Blocked users get 404 on my profile and can't follow me
-- [ ] Block list manageable from Settings · Privacy
+- [x] Block list manageable from Settings · Privacy
 
 ## KL4 · Account & billing
 
