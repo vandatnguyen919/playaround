@@ -13,6 +13,24 @@ export type HeaderPerson = {
   joined: string
   initials: string
   avatarColor: string
+  /** A photo (US-25). `crop` frames a square of an image that is not cut yet, for the Edit profile preview. */
+  avatar?: { src: string; crop?: { x: number; y: number; size: number; width: number; height: number } } | null
+}
+
+function avatarStyle(person: HeaderPerson) {
+  const a = person.avatar
+  if (!a) {
+    return { background: person.avatarColor }
+  }
+  const c = a.crop
+  return {
+    backgroundColor: person.avatarColor,
+    backgroundImage: `url("${a.src}")`,
+    backgroundSize: c ? `${(c.width / c.size) * 100}% ${(c.height / c.size) * 100}%` : 'cover',
+    backgroundPosition: c
+      ? `${c.width === c.size ? 0 : (c.x / (c.width - c.size)) * 100}% ${c.height === c.size ? 0 : (c.y / (c.height - c.size)) * 100}%`
+      : 'center',
+  }
 }
 
 function PinIcon() {
@@ -46,8 +64,8 @@ export default function ProfileHeader({
 }) {
   const Heading = `h${headingLevel}` as 'h1' | 'h2' | 'h3'
   const avatar = (
-    <span className="ph-avatar" aria-hidden="true" style={{ background: person.avatarColor }}>
-      {person.initials}
+    <span className="ph-avatar" aria-hidden="true" style={avatarStyle(person)}>
+      {person.avatar ? null : person.initials}
     </span>
   )
   const nameBlock = (

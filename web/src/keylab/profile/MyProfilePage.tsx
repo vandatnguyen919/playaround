@@ -53,6 +53,7 @@ export default function MyProfilePage() {
               joined: joinedLabel(me.joinedAt),
               initials: me.initials ?? '?',
               avatarColor: me.avatarColor ?? '#FFD24D',
+              avatar: me.avatarUrl ? { src: me.avatarUrl } : null,
             }}
             actions={
               <Link className="kc" to="/keylab/profile/edit">

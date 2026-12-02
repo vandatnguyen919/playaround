@@ -299,9 +299,9 @@ As a member, I want to upload and crop an avatar, or keep my initials.
 
 **Done when**
 
-- [ ] PNG or JPG at least 400 × 400 px, presigned upload, crop saved with the avatar
-- [ ] Remove returns to initials on the chosen colour
-- [ ] Wrong file type shows an error toast
+- [x] PNG or JPG at least 400 × 400 px, presigned upload, crop saved with the avatar
+- [x] Remove returns to initials on the chosen colour
+- [x] Wrong file type shows an error toast
 
 ### US-16 · My profile page
 

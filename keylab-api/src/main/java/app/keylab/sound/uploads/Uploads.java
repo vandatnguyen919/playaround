@@ -19,6 +19,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
@@ -48,11 +54,14 @@ public class Uploads implements SoundApi {
     public static final long MAX_BYTES = 10L * 1024 * 1024;
     static final Duration TICKET_LIFETIME = Duration.ofMinutes(15);
     static final int MIN_PHOTO_PX = 800;
+    /** US-25: an avatar is at least this big, and stored at this size. */
+    static final int AVATAR_PX = 400;
     static final int MAX_FILE_NAME = 120;
 
     private static final Map<Upload.Purpose, Set<String>> TYPES = Map.of(
             Upload.Purpose.sound, Set.of("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"),
-            Upload.Purpose.switch_photo, Set.of("image/png", "image/jpeg"));
+            Upload.Purpose.switch_photo, Set.of("image/png", "image/jpeg"),
+            Upload.Purpose.avatar, Set.of("image/png", "image/jpeg"));
 
     private final UploadRepository uploads;
     private final UploadSigner signer;
@@ -87,6 +96,9 @@ public class Uploads implements SoundApi {
         catch (IllegalArgumentException ex) {
             // Handled below.
         }
+        if (kind == Upload.Purpose.avatar) {
+            kind = null;
+        }
         if (kind == null) {
             errors.add(new FieldError("/purpose", "unsupported_purpose",
                     "avatar".equals(purpose) ? "Avatars are uploaded from the profile (ME-04)."
@@ -97,6 +109,22 @@ public class Uploads implements SoundApi {
             errors.add(new FieldError("/contentType", "unsupported_content_type",
                     kind == Upload.Purpose.sound ? "Upload a WAV file (audio/wav)." : "Upload a PNG or JPG."));
         }
+        return issue(kind, type, bytes, fileName, editor.toString(), errors);
+    }
+
+    @Override
+    public UploadTicket avatarTicket(UUID member, String contentType, Long bytes, String fileName) {
+        String type = contentType == null ? "" : contentType.trim().toLowerCase(Locale.ROOT);
+        List<FieldError> errors = new java.util.ArrayList<>();
+        if (!TYPES.get(Upload.Purpose.avatar).contains(type)) {
+            errors.add(new FieldError("/contentType", "unsupported_content_type", "Use a PNG or JPG image."));
+        }
+        Ticket ticket = issue(Upload.Purpose.avatar, type, bytes, fileName, new UserId(member).toString(), errors);
+        return new UploadTicket(ticket.uploadId(), ticket.url(), ticket.expiresAt(), ticket.headers());
+    }
+
+    private Ticket issue(Upload.Purpose kind, String type, Long bytes, String fileName, String createdBy,
+            List<FieldError> errors) {
         if (bytes != null && (bytes < 1 || bytes > MAX_BYTES)) {
             errors.add(new FieldError("/bytes", "file_too_large", "Files must be under 10 MB."));
         }
@@ -105,11 +133,11 @@ public class Uploads implements SoundApi {
                     "Use a file name of 1 to " + MAX_FILE_NAME + " characters."));
         }
         if (!errors.isEmpty()) {
-            throw ApiProblem.validation(errors);
+            throw ApiProblem.validation(errors.stream().distinct().toList());
         }
         Instant now = clock.instant();
         Upload upload = new Upload(Ids.uuidV7(), kind, type, fileName == null ? null : fileName.strip(),
-                Upload.Status.pending, null, null, editor.toString(), now, now.plus(TICKET_LIFETIME));
+                Upload.Status.pending, null, null, createdBy, now, now.plus(TICKET_LIFETIME));
         uploads.insert(upload);
         Instant expires = upload.expiresAt();
         String url = publicBase + "/uploads/" + upload.id() + "?expires=" + expires.getEpochSecond() + "&signature="
@@ -209,14 +237,91 @@ public class Uploads implements SoundApi {
         return publicBase + "/assets/" + key;
     }
 
+    @Override
+    @Transactional
+    public String useAvatar(UUID uploadId, UUID member, int x, int y, int size) {
+        Upload upload = take(uploadId, Upload.Purpose.avatar, "/uploadId");
+        if (!upload.createdBy().equals(new UserId(member).toString())) {
+            // Someone else's upload looks like no upload at all.
+            throw invalid("/uploadId", "upload_not_found", "No upload with this id.");
+        }
+        BufferedImage image = readImage(upload, "/uploadId");
+        int width = image.getWidth();
+        int height = image.getHeight();
+        if (width < AVATAR_PX || height < AVATAR_PX) {
+            throw invalid("/uploadId", "image_too_small", "The image is " + width + " × " + height
+                    + " px. Use one at least " + AVATAR_PX + " × " + AVATAR_PX + " px.");
+        }
+        if (size < AVATAR_PX || x < 0 || y < 0 || x + size > width || y + size > height) {
+            throw invalid("/crop", "crop_outside_image", "Frame a square of at least " + AVATAR_PX
+                    + " px inside the image (" + width + " × " + height + " px).");
+        }
+        BufferedImage out = new BufferedImage(AVATAR_PX, AVATAR_PX, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.setColor(java.awt.Color.WHITE);
+            g.fillRect(0, 0, AVATAR_PX, AVATAR_PX);
+            g.drawImage(image, 0, 0, AVATAR_PX, AVATAR_PX, x, y, x + size, y + size, null);
+        }
+        finally {
+            g.dispose();
+        }
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        String key;
+        try {
+            ImageIO.write(out, "png", png);
+            byte[] bytes = png.toByteArray();
+            key = "avatars/" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)) + ".png";
+            if (blobs.get(key).isEmpty()) {
+                blobs.put(key, new ByteArrayInputStream(bytes));
+            }
+        }
+        catch (IOException | NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Could not store avatar " + uploadId, ex);
+        }
+        uploads.used(upload.id());
+        return publicBase + "/assets/" + key;
+    }
+
+    /** The upload as an image, once it is a PNG or JPG. */
+    private BufferedImage readImage(Upload upload, String pointer) {
+        Resource file = file(upload);
+        try (ImageInputStream in = ImageIO.createImageInputStream(file.getInputStream())) {
+            Iterator<ImageReader> readers = in == null ? null : ImageIO.getImageReaders(in);
+            if (readers == null || !readers.hasNext()) {
+                throw invalid(pointer, "image_unreadable", "This file is not a PNG or JPG.");
+            }
+            ImageReader reader = readers.next();
+            try {
+                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                if (!format.equals("png") && !format.equals("jpeg")) {
+                    throw invalid(pointer, "image_unreadable", "This file is not a PNG or JPG.");
+                }
+                reader.setInput(in);
+                return reader.read(0);
+            }
+            finally {
+                reader.dispose();
+            }
+        }
+        catch (IOException ex) {
+            throw invalid(pointer, "image_unreadable", "This file is not a PNG or JPG.");
+        }
+    }
+
     private Upload take(UUID uploadId, Upload.Purpose purpose, String pointer) {
         Upload upload = uploads.lock(uploadId).orElse(null);
         if (upload == null) {
             throw invalid(pointer, "upload_not_found", "No upload with this id.");
         }
         if (upload.purpose() != purpose) {
-            throw invalid(pointer, "upload_wrong_purpose", purpose == Upload.Purpose.sound
-                    ? "This upload is not a sound." : "This upload is not a switch photo.");
+            throw invalid(pointer, "upload_wrong_purpose", switch (purpose) {
+                case sound -> "This upload is not a sound.";
+                case switch_photo -> "This upload is not a switch photo.";
+                case avatar -> "This upload is not an avatar.";
+            });
         }
         if (upload.status() == Upload.Status.pending) {
             throw invalid(pointer, "upload_not_received", "The file has not arrived yet. Upload it first.");

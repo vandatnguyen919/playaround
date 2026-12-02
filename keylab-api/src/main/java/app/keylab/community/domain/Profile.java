@@ -16,26 +16,31 @@ public final class Profile {
 
     public static final String DEFAULT_AVATAR_COLOR = "#FFD24D";
 
+    /** The colours behind the initials (EditProfileDesktop): sun, lime, sky, coral, cream. */
+    public static final List<String> AVATAR_COLORS = List.of("#FFD24D", "#C6F079", "#99D6FF", "#F16B53", "#FFFDF5");
+
     private final UUID owner;
     private ProfileFields fields;
     private UUID dailyDriver;
     private PublicTabs tabs;
-    private final String avatarColor;
+    private String avatarColor;
+    private final Avatar avatar;
     private final Instant joinedAt;
     private final long version;
     private boolean changed;
 
     public Profile(UUID owner, ProfileFields fields, String avatarColor, Instant joinedAt, long version) {
-        this(owner, fields, null, PublicTabs.ALL, avatarColor, joinedAt, version);
+        this(owner, fields, null, PublicTabs.ALL, avatarColor, null, joinedAt, version);
     }
 
     public Profile(UUID owner, ProfileFields fields, UUID dailyDriver, PublicTabs tabs, String avatarColor,
-            Instant joinedAt, long version) {
+            Avatar avatar, Instant joinedAt, long version) {
         this.owner = Objects.requireNonNull(owner);
         this.fields = Objects.requireNonNull(fields);
         this.dailyDriver = dailyDriver;
         this.tabs = tabs == null ? PublicTabs.ALL : tabs;
         this.avatarColor = avatarColor;
+        this.avatar = avatar;
         this.joinedAt = joinedAt;
         this.version = version;
     }
@@ -57,7 +62,7 @@ public final class Profile {
      * @throws InvalidProfile when a field breaks a rule; nothing changes then
      */
     public void edit(ProfileFields wanted) {
-        edit(new ProfileEdit(wanted, dailyDriver, tabs), (build) -> true);
+        edit(new ProfileEdit(wanted, dailyDriver, tabs, avatarColor), (build) -> true);
     }
 
     /**
@@ -76,20 +81,26 @@ public final class Profile {
             wrong.add(new Violation("/dailyDriverBuildId", "build_not_pinnable",
                     "Only your public builds can be pinned. Make it public in My builds first."));
         }
+        String color = wanted.avatarColor() == null ? avatarColor : wanted.avatarColor().toUpperCase(Locale.ROOT);
+        if (!AVATAR_COLORS.contains(color) && !color.equals(avatarColor)) {
+            wrong.add(new Violation("/avatarColor", "invalid_color", "Pick one of the five colours."));
+        }
         if (!wrong.isEmpty()) {
             throw new InvalidProfile(wrong);
         }
-        if (!clean.equals(fields) || !Objects.equals(pin, dailyDriver) || !wanted.tabs().equals(tabs)) {
+        if (!clean.equals(fields) || !Objects.equals(pin, dailyDriver) || !wanted.tabs().equals(tabs)
+                || !color.equals(avatarColor)) {
             fields = clean;
             dailyDriver = pin;
             tabs = wanted.tabs();
+            avatarColor = color;
             changed = true;
         }
     }
 
     /** What ME-02 edits, as it is now: the target a patch applies to. */
     public ProfileEdit editable() {
-        return new ProfileEdit(fields, dailyDriver, tabs);
+        return new ProfileEdit(fields, dailyDriver, tabs, avatarColor);
     }
 
     private static ProfileFields clean(ProfileFields wanted) {
@@ -136,6 +147,11 @@ public final class Profile {
 
     public PublicTabs tabs() {
         return tabs;
+    }
+
+    /** The uploaded avatar, or null for initials on {@link #avatarColor()}. */
+    public Avatar avatar() {
+        return avatar;
     }
 
     public String avatarColor() {
