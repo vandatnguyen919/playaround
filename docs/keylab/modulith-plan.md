@@ -215,7 +215,8 @@ not inside a story.
         application/   OpenProfile (ME-01, makes the profile on first use),
                        EditProfile (ME-02), CheckUsername (ME-03),
                        ClearDailyDriver (US-26), ChangeAvatar (ME-04, ME-05)
-        query/         ProfileBuilds: builds on profiles, through BuildsApi
+        query/         ProfileBuilds: builds on profiles, through BuildsApi;
+                       ProfileOverview (US-16): stats, sound signature, badges
         adapter/in/web/          ProfileController, ProfileJson, BuildViews,
                                  CommunityProblems
         adapter/in/events/       BuildEventsListener: BuildWithdrawn clears a pin
@@ -227,7 +228,9 @@ not inside a story.
   `community` depends on `builds` (US-26): it calls `BuildsApi` and listens
   to `BuildWithdrawn`, so `builds` must never refer to a community type.
   It also depends on `sound` (US-25): avatars are uploads, which `sound`
-  owns, reached through `SoundApi.avatarTicket` and `useAvatar`.
+  owns, reached through `SoundApi.avatarTicket` and `useAvatar`. And on
+  `catalog` (US-16): the sound signature names switches through
+  `catalog.SwitchCards`.
   Next: the timeline listens to `BuildPublished`; publishes `UserFollowed`.
 - `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.

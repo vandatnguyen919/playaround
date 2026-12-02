@@ -22,4 +22,15 @@ public interface BuildsApi {
      * @param viewer the signed-in caller, or null for a guest
      */
     List<BuildSummary> visible(Collection<UUID> ids, UUID viewer);
+
+    /**
+     * An owner's builds that are not deleted, newest first, for a profile's
+     * stats, sound signature and badges (US-16): at most {@link #OWNER_LIMIT}.
+     *
+     * @param includePrivate true for the owner's own view, false for a visitor's
+     */
+    List<BuildSummary> ofOwner(UUID owner, boolean includePrivate);
+
+    /** How many of an owner's builds {@link #ofOwner} reads at most. */
+    int OWNER_LIMIT = 500;
 }

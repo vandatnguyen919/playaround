@@ -163,6 +163,19 @@ public class MyBuilds {
         return ids.stream().distinct().map(byId::get).filter(java.util.Objects::nonNull).toList();
     }
 
+    /** An owner's builds that are not deleted, newest first (US-16, profile stats). */
+    @Transactional(readOnly = true)
+    public List<BuildRow> ofOwner(UUID owner, boolean includePrivate, int limit) {
+        List<Base> rows = jdbc.sql(COLUMNS + " WHERE b.owner_id = :owner AND b.deleted_at IS NULL"
+                + (includePrivate ? "" : " AND b.visibility = 'public'")
+                + " ORDER BY b.created_at DESC, b.id DESC LIMIT :limit")
+            .param("owner", owner)
+            .param("limit", limit)
+            .query(MyBuilds::base)
+            .list();
+        return withMods(rows);
+    }
+
     /** Whether the build is the owner's, public and not deleted (US-26, a daily-driver pin). */
     @Transactional(readOnly = true)
     public boolean isPublicBuildOf(UUID owner, UUID buildId) {

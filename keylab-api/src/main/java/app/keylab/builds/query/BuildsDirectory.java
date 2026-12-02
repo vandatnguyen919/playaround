@@ -29,6 +29,11 @@ class BuildsDirectory implements BuildsApi {
         return builds.visible(ids, viewer).stream().map(BuildsDirectory::summary).toList();
     }
 
+    @Override
+    public List<BuildSummary> ofOwner(UUID owner, boolean includePrivate) {
+        return builds.ofOwner(owner, includePrivate, OWNER_LIMIT).stream().map(BuildsDirectory::summary).toList();
+    }
+
     static BuildSummary summary(BuildRow r) {
         return new BuildSummary(r.id(), r.ownerId(), r.name(), r.visibility(), r.likeCount(), r.copiedFrom(),
                 r.version(), r.createdAt(), r.updatedAt(), r.layout(), r.switchSlug(), r.variant(),

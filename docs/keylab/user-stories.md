@@ -313,9 +313,9 @@ As a member, I want my profile to show my sound signature, stats, daily driver a
 
 **Done when**
 
-- [ ] Header, stats, sound signature, daily driver with playable keyboard, badges, tabs
-- [ ] New-user and loading states as designed
-- [ ] Stats shown from real counts once available, placeholders until then
+- [x] Header, stats, sound signature, daily driver with playable keyboard, badges, tabs
+- [x] New-user and loading states as designed
+- [x] Stats shown from real counts once available, placeholders until then
 
 ### US-17 · View someone's public profile
 

@@ -4,6 +4,7 @@ import type { Build } from '../api/builds.ts'
 import type { Mod } from '../api/parts.ts'
 import {
   buildInput,
+  builderStateOf,
   buildSpec,
   caseLine,
   defaultName,
@@ -154,4 +155,19 @@ test('the desk pad picked on the builder pages is saved with the build and patch
   assert.equal(input?.deskPad, 'walnut')
   assert.equal(partsPatch(input!).deskPad, 'walnut')
   assert.equal(buildInput({ switch: 'milk-yellow' }, MODS, 'Bare')?.deskPad, undefined)
+})
+
+test('a saved build opens in the builder with its parts; only the owner saves back into it', () => {
+  const own = builderStateOf({ ...NIGHT_THOCK, version: 3 }, MODS, true, '65% · Milk Yellow')
+  assert.deepEqual(own, {
+    layout: '65',
+    switch: 'milk-yellow',
+    mods: { lube: 1, 'case-foam': 1, stabs: 1 },
+    keycapSet: 'navy-sun',
+    case: { material: 'alu', color: '#2B4677', plate: 'brass', mount: 'gasket' },
+    deskPad: undefined,
+    saved: { id: 'b1', name: 'Night Thock 65', version: 3, spec: '65% · Milk Yellow' },
+  })
+  assert.equal(builderStateOf({ ...NIGHT_THOCK, mods: [{ slug: 'lube', level: 'heavy' }] }, MODS, false).mods?.lube, 2)
+  assert.equal(builderStateOf(NIGHT_THOCK, MODS, false).saved, undefined)
 })
