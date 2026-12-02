@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import SwitchCard, { SwitchCardLoading } from '../catalog/SwitchCard.tsx'
+import { CollectButton } from '../profile/CollectionParts.tsx'
 import { countLabel, isFiltered, queryFrom, useLibrary, type ForceBucket } from '../catalog/useLibrary.ts'
 import { useCardPlayer } from '../catalog/useCardPlayer.ts'
 
@@ -228,6 +229,7 @@ export default function LibraryPage() {
                     Details<span aria-hidden="true">→</span>
                   </Link>
                   {sw.isNew && <span className="mk-sticker lib-new">New</span>}
+                  <CollectButton target={{ kind: 'switch', slug: sw.slug }} name={sw.name} />
                 </li>
               ))}
             </ul>

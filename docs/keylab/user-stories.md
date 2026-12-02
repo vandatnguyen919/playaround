@@ -397,9 +397,9 @@ As a member, I want collections of builds and switches, like “Office quiet”.
 
 **Done when**
 
-- [ ] Create, rename, set visibility and delete collections
-- [ ] Add or remove a build or switch from any card
-- [ ] Private collections visible only to the owner
+- [x] Create, rename, set visibility and delete collections
+- [x] Add or remove a build or switch from any card
+- [x] Private collections visible only to the owner
 
 ### US-15 · Copy someone's build to remix it
 

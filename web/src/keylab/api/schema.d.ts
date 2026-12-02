@@ -2163,14 +2163,16 @@ export interface components {
                 switch?: components["schemas"]["SwitchSummary"];
             }[];
         };
+        /** @description US-22. The name is trimmed, 1 to 60 characters; the description up to 160, and null or blank clears it. A new collection is private unless asked. */
         CollectionInput: {
             name: string;
+            description?: string | null;
             visibility?: components["schemas"]["Visibility"];
         };
         CollectionItemInput: {
             /** @enum {string} */
             kind: "build" | "switch";
-            /** Format: uuid */
+            /** @description US-22. A build's id, or a switch's slug (collections keep switches by slug). A build the caller may not see, or a switch not in the library, is 422 `target_not_found` at `/targetId`; one already in the collection is 409 `already_in_collection`. */
             targetId: string;
         };
         ActivityItem: {

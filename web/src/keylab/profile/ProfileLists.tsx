@@ -4,6 +4,9 @@ import type { Build } from '../api/builds.ts'
 import { getCollection, listUserActivity, listUserBuilds, listUserCollections, type ActivityItem, type Collection, type Page, listUserLikes } from '../api/people.ts'
 import { toApiProblem } from '../api/problem.ts'
 import { whenLabel } from '../builder/savedBuild.ts'
+import { removeFromCollection } from '../api/collections.ts'
+import type { Notice } from '../admin/Toast.tsx'
+import { CollectionTools, NewCollectionButton } from './CollectionParts.tsx'
 
 // The lists under a profile's tabs (US-17): builds (SOC-02), collections
 // (SOC-04, SOC-05) and activity (SOC-06), read the first time their tab
@@ -107,11 +110,14 @@ export function CollectionsPanel({
   own,
   emptyText,
   extra,
+  owner,
 }: {
   list: Listed<Collection>
   own: boolean
   emptyText: string
   extra?: ReactNode
+  /** On My profile (US-22): New collection, the open one's tools, and removing items. */
+  owner?: { notify: (n: Notice) => void; replace: (fn: (data: Collection[]) => Collection[]) => void }
 }) {
   const [picked, setPicked] = useState<string | null>(null)
   const [open, setOpen] = useState<Collection | null>(null)
@@ -150,6 +156,16 @@ export function CollectionsPanel({
           </button>
         ))}
         {extra}
+        {owner && list.state === 'ready' && (
+          <NewCollectionButton
+            notify={owner.notify}
+            onMade={(c) => {
+              owner.replace((d) => [c, ...d])
+              setPicked(c.id)
+              setOpen(c)
+            }}
+          />
+        )}
       </div>
       {list.state === 'ready' && data.length === 0 && <p className="sub">{emptyText}</p>}
       {open && open.id === current && (
@@ -162,11 +178,28 @@ export function CollectionsPanel({
             <span className="mono pv-dd-name">{countLine(open)}</span>
           </div>
           {open.description && <p className="sub">{open.description}</p>}
+          {owner && (
+            <CollectionTools
+              key={`${open.id}:${open.version}`}
+              c={open}
+              notify={owner.notify}
+              onChange={(c) => {
+                setOpen(c)
+                owner.replace((d) => d.map((x) => (x.id === c.id ? c : x)))
+              }}
+              onDeleted={(id) => {
+                owner.replace((d) => d.filter((x) => x.id !== id))
+                setOpen(null)
+                setPicked('')
+              }}
+            />
+          )}
           {(open.items ?? []).length === 0 && (
             <p className="sub">{own ? 'Empty for now. Add builds and switches from any card.' : 'Nothing in here yet.'}</p>
           )}
           <div className="pv-col-items">
-            {(open.items ?? []).map((i) =>
+            {(open.items ?? []).map((i) => {
+              const tile =
               i.kind === 'build' && i.build ? (
                 <Link key={i.id} className="tile pv-col-tile" to={`/keylab/b/${i.build.id}`}>
                   <span aria-hidden="true" className="pv-col-thumb" style={{ background: i.build.case?.color ?? '#99D6FF' }} />
@@ -183,8 +216,34 @@ export function CollectionsPanel({
                     <span className="mono pv-col-s">SWITCH · {i.switch.type?.toUpperCase()}</span>
                   </span>
                 </Link>
-              ) : null,
-            )}
+              ) : null
+              if (!tile || !owner) return tile
+              const label = i.build?.name ?? i.switch?.name ?? 'item'
+              return (
+                <span key={i.id} className="cl-item">
+                  {tile}
+                  <button
+                    type="button"
+                    className="kc icon sm cl-item-x"
+                    aria-label={`Remove ${label} from ${open.name}`}
+                    onClick={() =>
+                      void removeFromCollection(open.id, i.id).then(
+                        () => {
+                          const next = { ...open, items: (open.items ?? []).filter((x) => x.id !== i.id), itemCount: Math.max(0, (open.itemCount ?? 1) - 1) }
+                          setOpen(next)
+                          owner.replace((d) => d.map((x) => (x.id === next.id ? { ...x, items: next.items, itemCount: next.itemCount } : x)))
+                        },
+                        (e: unknown) => owner.notify({ kind: 'error', title: 'That didn’t work', body: toApiProblem(e).userMessage }),
+                      )
+                    }
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="square" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </span>
+              )
+            })}
           </div>
         </section>
       )}

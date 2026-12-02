@@ -21,6 +21,8 @@ import { joinedLabel } from './profileForm.ts'
 import { ActivityPanel, CollectionsPanel, useUserActivity, useUserCollections, useUserLikes } from './ProfileLists.tsx'
 import { LikedPanel } from './LikedPanel.tsx'
 import { PeopleDialog } from './FollowParts.tsx'
+import { CollectButton } from './CollectionParts.tsx'
+import './likes.css'
 import type { TabKey } from './profileView.ts'
 import './profile.css'
 
@@ -187,7 +189,19 @@ export default function MyProfilePage() {
             ) : (
               <div className="pv-grid">
                 {(builds ?? []).map((b) => (
-                  <ProfileBuild key={b.id} build={b} names={names} own pinned={b.id === pinned} />
+                  <ProfileBuild
+                    key={b.id}
+                    build={b}
+                    names={names}
+                    own
+                    pinned={b.id === pinned}
+                    foot={
+                      <div className="lk-foot">
+                        <span />
+                        <CollectButton target={{ kind: 'build', id: b.id }} name={b.name} notify={setNotice} />
+                      </div>
+                    }
+                  />
                 ))}
                 {builds && (
                   <Link className="newb" to="/keylab" onClick={forgetSaved}>
@@ -223,7 +237,12 @@ export default function MyProfilePage() {
         )}
         {tab === 'collections' && (
           <TabPanel tab="collections">
-            <CollectionsPanel list={collections.list} own emptyText="No collections yet. Group builds and switches into folders like “Office quiet”." />
+            <CollectionsPanel
+              list={collections.list}
+              own
+              owner={{ notify: setNotice, replace: collections.replace }}
+              emptyText="No collections yet. Group builds and switches into folders like “Office quiet”."
+            />
           </TabPanel>
         )}
         {tab === 'activity' && (

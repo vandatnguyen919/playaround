@@ -10,10 +10,12 @@ import { usePartNames } from '../builder/usePartNames.ts'
 import ProfileHeader from './ProfileHeader.tsx'
 import { ActivityPanel, CollectionsPanel, ListProblem, LoadMore, useUserActivity, useUserBuilds, useUserCollections, useUserLikes } from './ProfileLists.tsx'
 import { LikedPanel } from './LikedPanel.tsx'
+import { CollectButton } from './CollectionParts.tsx'
 import { BadgeList, DailyDriverCard, EmptyPanel, ProfileBuild, ProfileTabBar, SoundSignatureCard, StatTiles, TabPanel } from './ProfileSections.tsx'
 import { joinedLabel } from './profileForm.ts'
 import type { TabKey } from './profileView.ts'
 import './profile.css'
+import './likes.css'
 
 // Someone's public profile (US-17), /keylab/u/:username, from
 // PublicProfileDesktop and PublicProfileMobile: their header, stats, sound
@@ -224,7 +226,19 @@ function Profile({
                 ) : (
                   <div className="pv-grid">
                     {listed.map((b) => (
-                      <ProfileBuild key={b.id} build={b} names={names} own={false} pinned={b.id === dailyDriver?.id} />
+                      <ProfileBuild
+                        key={b.id}
+                        build={b}
+                        names={names}
+                        own={false}
+                        pinned={b.id === dailyDriver?.id}
+                        foot={
+                          <div className="lk-foot">
+                            <span />
+                            <CollectButton target={{ kind: 'build', id: b.id }} name={b.name} notify={notify} />
+                          </div>
+                        }
+                      />
                     ))}
                   </div>
                 )}
