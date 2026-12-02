@@ -43,15 +43,44 @@ import {
 // signature, daily driver with a playable keyboard, badges and the tab bar.
 // `own` picks the owner's copy ("your builds") over a visitor's.
 
-export function StatTiles({ stats, loading = false }: { stats?: ProfileStats; loading?: boolean }) {
+/** The five tiles; with `onOpen`, Followers and Following are buttons that open their lists (US-18). */
+export function StatTiles({
+  stats,
+  loading = false,
+  onOpen,
+}: {
+  stats?: ProfileStats
+  loading?: boolean
+  onOpen?: (which: 'followers' | 'following') => void
+}) {
   return (
     <section aria-label="Stats" className="pv-stats" aria-busy={loading || undefined}>
-      {statTiles(stats).map((t) => (
-        <div key={t.key} className="pv-stat" style={{ borderTopColor: t.accent }} data-testid={`stat-${t.key}`}>
-          {loading ? <span className="ep-skel pv-stat-skel" /> : <span className="pv-stat-n mono">{t.value}</span>}
-          <span className="lbl pv-stat-l">{t.label}</span>
-        </div>
-      ))}
+      {statTiles(stats).map((t) => {
+        const inner = (
+          <>
+            {loading ? <span className="ep-skel pv-stat-skel" /> : <span className="pv-stat-n mono">{t.value}</span>}
+            <span className="lbl pv-stat-l">{t.label}</span>
+          </>
+        )
+        const which = t.key === 'followers' || t.key === 'following' ? t.key : null
+        return which && onOpen && !loading ? (
+          <button
+            key={t.key}
+            type="button"
+            className="pv-stat pv-stat-btn"
+            style={{ borderTopColor: t.accent }}
+            onClick={() => onOpen(which)}
+            data-testid={`stat-${t.key}`}
+            aria-label={`${t.value} ${t.label.toLowerCase()}, show the list`}
+          >
+            {inner}
+          </button>
+        ) : (
+          <div key={t.key} className="pv-stat" style={{ borderTopColor: t.accent }} data-testid={`stat-${t.key}`}>
+            {inner}
+          </div>
+        )
+      })}
     </section>
   )
 }

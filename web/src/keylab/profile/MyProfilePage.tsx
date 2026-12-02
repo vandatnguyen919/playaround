@@ -19,6 +19,7 @@ import {
 } from './ProfileSections.tsx'
 import { joinedLabel } from './profileForm.ts'
 import { ActivityPanel, CollectionsPanel, useUserActivity, useUserCollections } from './ProfileLists.tsx'
+import { PeopleDialog } from './FollowParts.tsx'
 import type { TabKey } from './profileView.ts'
 import './profile.css'
 
@@ -43,6 +44,7 @@ export default function MyProfilePage() {
   const [builds, setBuilds] = useState<Build[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<TabKey>('builds')
+  const [people, setPeople] = useState<'followers' | 'following' | null>(null)
   const [notice, setNotice] = useState<Notice | null>(() =>
     (location.state as { saved?: boolean } | null)?.saved ? SAVED : null,
   )
@@ -151,7 +153,7 @@ export default function MyProfilePage() {
         />
       </section>
 
-      <StatTiles stats={me.stats} />
+      <StatTiles stats={me.stats} onOpen={setPeople} />
       <div className="pv-row">
         <SoundSignatureCard sig={me.soundSignature} own />
         <DailyDriverCard build={dailyDriver} names={names} own />
@@ -224,6 +226,7 @@ export default function MyProfilePage() {
           </TabPanel>
         )}
       </section>
+      {people && <PeopleDialog username={me.username} which={people} onClose={() => setPeople(null)} />}
       {notice && <Toast notice={notice} onDismiss={() => setNotice(null)} />}
     </div>
   )

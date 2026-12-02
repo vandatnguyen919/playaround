@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Build } from '../api/builds.ts'
 import { getUser, type PublicProfile } from '../api/people.ts'
 import { toApiProblem, type ApiProblem } from '../api/problem.ts'
+import { useHealth } from '../api/useHealth.ts'
+import { FollowButton, PeopleDialog } from './FollowParts.tsx'
 import Toast, { type Notice } from '../admin/Toast.tsx'
 import { usePartNames } from '../builder/usePartNames.ts'
 import ProfileHeader from './ProfileHeader.tsx'
@@ -17,11 +19,10 @@ import './profile.css'
 // signature, daily driver, badges, and the tabs they keep public (a hidden
 // Liked tab gets a note). A private profile shows its header and the private
 // card; an unknown username the not-found card. Guests are welcome.
+// Follow (US-18) sits in the header; the Followers and Following tiles open
+// the lists.
 
 type Loaded = { state: 'loading' } | { state: 'error'; problem: ApiProblem } | { state: 'ready'; user: PublicProfile }
-
-/** What the header's action slot holds; follow, try their setup and the menu join with US-18, US-19 and US-23. */
-export type HeaderActions = (user: PublicProfile, notify: (n: Notice) => void, onUser: (user: PublicProfile) => void) => ReactNode
 
 function useUser(username: string): [Loaded, (user: PublicProfile) => void] {
   const [held, setHeld] = useState<{ username: string; loaded: Loaded } | null>(null)
@@ -48,7 +49,7 @@ function LockIcon() {
   )
 }
 
-export default function PublicProfilePage({ actions }: { actions?: HeaderActions }) {
+export default function PublicProfilePage() {
   const { username = '' } = useParams()
   const [loaded, setUser] = useUser(username)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -105,29 +106,24 @@ export default function PublicProfilePage({ actions }: { actions?: HeaderActions
   }
 
   return (
-    <Profile
-      user={loaded.user}
-      onUser={setUser}
-      actions={actions}
-      notice={notice}
-      notify={setNotice}
-    />
+    <Profile user={loaded.user} onUser={setUser} notice={notice} notify={setNotice} />
   )
 }
 
 function Profile({
   user,
   onUser,
-  actions,
   notice,
   notify,
 }: {
   user: PublicProfile
   onUser: (user: PublicProfile) => void
-  actions?: HeaderActions
   notice: Notice | null
   notify: (n: Notice | null) => void
 }) {
+  const health = useHealth()
+  const signedIn = health.state === 'ok' && !!health.health.authenticated
+  const [people, setPeople] = useState<'followers' | 'following' | null>(null)
   const handle = `@${user.username}`
   const tabsShown = useMemo<TabKey[]>(() => {
     const t = user.publicTabs ?? { builds: true, liked: true, collections: true, activity: true }
@@ -168,7 +164,15 @@ function Profile({
               {restricted && <span className="sticker pv-private-tag">Private</span>}
             </>
           }
-          actions={actions?.(user, notify, onUser)}
+          actions={
+            user.self ? (
+              <Link className="kc" to="/keylab/profile/edit">
+                Edit profile
+              </Link>
+            ) : (
+              <FollowButton user={user} signedIn={signedIn} onUser={onUser} notify={notify} />
+            )
+          }
         />
       </section>
 
@@ -184,7 +188,7 @@ function Profile({
         </div>
       ) : (
         <>
-          <StatTiles stats={user.stats} />
+          <StatTiles stats={user.stats} onOpen={setPeople} />
           <div className="pv-row">
             <SoundSignatureCard sig={user.soundSignature} own={false} />
             <DailyDriverCard build={dailyDriver} names={names} own={false} />
@@ -232,6 +236,7 @@ function Profile({
           </section>
         </>
       )}
+      {people && <PeopleDialog username={user.username} which={people} onClose={() => setPeople(null)} />}
       {notice && <Toast notice={notice} onDismiss={() => notify(null)} />}
     </div>
   )

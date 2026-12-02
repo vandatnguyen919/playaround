@@ -4,7 +4,9 @@ import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import app.keylab.community.domain.CannotFollowSelf;
 import app.keylab.community.domain.CommunityException;
+import app.keylab.community.domain.UserNotFound;
 import app.keylab.community.domain.InvalidProfile;
 import app.keylab.community.domain.ProfileChangedMeanwhile;
 import app.keylab.community.domain.UsernameTaken;
@@ -47,6 +49,10 @@ class CommunityProblems {
                     "That username is taken", List.of(new FieldError("/username", "username_taken",
                             "@" + taken.username() + " is taken. Try another.")));
             case ProfileChangedMeanwhile changed -> ApiProblem.of(ProblemTypes.PRECONDITION_FAILED);
+            case UserNotFound missing -> ApiProblem.of(ProblemTypes.NOT_FOUND, "user_not_found", "User not found",
+                    "There is no one at @" + missing.username() + ".");
+            case CannotFollowSelf self -> ApiProblem.of(ProblemTypes.CONFLICT, "cannot_follow_self",
+                    "You can't follow yourself");
             default -> {
                 log.error("No problem mapped for {}", error.getClass().getName(), error);
                 yield ApiProblem.of(ProblemTypes.INTERNAL);

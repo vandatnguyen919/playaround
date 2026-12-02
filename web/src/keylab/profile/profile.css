@@ -1625,3 +1625,99 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* --- Follow and the people lists (US-18) ------------------------------------- */
+
+.pv .kc.pv-follow {
+  background: #c6f079;
+}
+
+.pv .kc.pv-follow.on {
+  background: #fff;
+}
+
+.pv .pv-stat-btn {
+  appearance: none;
+  font: inherit;
+  color: #000;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pv .pv-stat-btn:hover {
+  background: #fff1c7;
+}
+
+.pv .pv-stat-btn:focus-visible {
+  outline: 3px solid #f16b53;
+  outline-offset: 3px;
+}
+
+.pv-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pv-dialog-back {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pv-dialog-body {
+  position: relative;
+  width: min(480px, 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pv-dialog-x {
+  margin-left: auto;
+}
+
+.pv-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pv .pv-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 3px solid #000;
+  background: #fff;
+  box-shadow: 4px 4px 0 #000;
+  color: #000;
+  text-decoration: none;
+}
+
+.pv-person-av {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2.5px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+}
