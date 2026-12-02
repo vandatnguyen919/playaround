@@ -21,6 +21,8 @@ import app.keylab.community.query.CommunityGallery;
 import app.keylab.community.query.LikesView;
 import app.keylab.community.application.LikeBuilds;
 import app.keylab.community.application.KeepCollections;
+import app.keylab.community.application.BlockAndReport;
+import app.keylab.community.query.BlocksView;
 import app.keylab.community.domain.CollectionFields;
 import app.keylab.shared.concurrency.ETags;
 import app.keylab.shared.concurrency.IfMatch;
@@ -81,13 +83,17 @@ class PeopleController {
     private final LikesView likesView;
     private final LikeBuilds likeBuilds;
     private final KeepCollections keepCollections;
+    private final BlockAndReport blockAndReport;
+    private final BlocksView blocksView;
     private final IdempotencyKeys idempotencyKeys;
     private final JsonMapper json;
 
     PeopleController(ViewProfiles viewProfiles, ProfileOverview overview, ProfileBuilds builds,
             CollectionsView collections, ActivityFeed activity, FollowsView followsView, FollowPeople followPeople,
             CommunityGallery gallery, LikesView likesView, LikeBuilds likeBuilds, KeepCollections keepCollections,
-            IdempotencyKeys idempotencyKeys, JsonMapper json) {
+            IdempotencyKeys idempotencyKeys, JsonMapper json, BlockAndReport blockAndReport, BlocksView blocksView) {
+        this.blockAndReport = blockAndReport;
+        this.blocksView = blocksView;
         this.keepCollections = keepCollections;
         this.idempotencyKeys = idempotencyKeys;
         this.json = json;
@@ -130,6 +136,8 @@ class PeopleController {
                 : viewProfiles.follow(viewer, profile.owner()).orElse(null);
         body.put("following", mine == Follows.Status.ACTIVE);
         body.put("followStatus", mine == null ? "none" : mine == Follows.Status.ACTIVE ? "following" : "requested");
+        // US-23: the viewer blocked them, so the menu offers Unblock.
+        body.put("blocked", viewProfiles.blocked(viewer, profile.owner()));
         body.put("followsYou", viewer != null && !visit.own() && viewProfiles.follow(profile.owner(), viewer)
             .filter((s) -> s == Follows.Status.ACTIVE).isPresent());
         return ResponseEntity.ok().cacheControl(NO_STORE).body(body);
@@ -372,6 +380,47 @@ class PeopleController {
         parseId(itemId).ifPresentOrElse((item) -> keepCollections.remove(owner, collection, item),
                 () -> keepCollections.remove(owner, collection, new UUID(0, 0)));
         return ResponseEntity.noContent().build();
+    }
+
+    /** SOC-12 (US-23): report a build or a profile; it lands in the moderation queue once. */
+    @PostMapping(path = "/v1/reports", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Map<String, Object>> report(@RequestBody JsonNode body, @AuthenticationPrincipal Jwt jwt) {
+        if (body == null || !body.isObject()) {
+            throw ApiProblem.of(ProblemTypes.BAD_REQUEST, "invalid_body", "Send a JSON object");
+        }
+        blockAndReport.report(viewer(jwt), text(body, "targetType"), text(body, "targetId"), text(body, "reason"),
+                text(body, "note"));
+        return ResponseEntity.accepted().cacheControl(NO_STORE).body(Map.of("status", "received"));
+    }
+
+    /** SOC-13 (US-23): block someone; again is fine. */
+    @PutMapping("/v1/me/blocks/{username}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> block(@PathVariable String username, @AuthenticationPrincipal Jwt jwt) {
+        blockAndReport.block(viewer(jwt), username);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** SOC-13: unblock; someone not blocked is fine too. */
+    @DeleteMapping("/v1/me/blocks/{username}")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<Void> unblock(@PathVariable String username, @AuthenticationPrincipal Jwt jwt) {
+        blockAndReport.unblock(viewer(jwt), username);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** SOC-13: the people I blocked, newest first. */
+    @GetMapping("/v1/me/blocks")
+    @PreAuthorize("hasRole('" + Roles.USER + "')")
+    ResponseEntity<PageResult<Map<String, Object>>> blocks(PageQuery page, @AuthenticationPrincipal Jwt jwt) {
+        PageResult<BlocksView.Blocked> rows = paged(() -> blocksView.page(viewer(jwt), page));
+        Map<UUID, Profile> refs = profiles(new HashSet<>(rows.data().stream().map(BlocksView.Blocked::user).toList()));
+        List<Map<String, Object>> data = rows.data().stream()
+            .filter((b) -> refs.containsKey(b.user()))
+            .map((b) -> ProfileJson.ref(refs.get(b.user())))
+            .toList();
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(new PageResult<>(data, rows.page()));
     }
 
     private Map<String, Object> ownCollection(UUID id, UUID owner) {

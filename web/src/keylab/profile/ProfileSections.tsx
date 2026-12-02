@@ -352,16 +352,18 @@ export function DailyDriverCard({ build, names, own, extra }: { build: Build | n
                 Play a sample
               </button>
               {extra}
-              <button
-                type="button"
-                className="kc"
-                onClick={() => {
-                  saveBuild(builderStateOf(build, names.mods, own, shortSpec(build, names)))
-                  navigate('/keylab')
-                }}
-              >
-                Open in builder
-              </button>
+              {own && (
+                <button
+                  type="button"
+                  className="kc"
+                  onClick={() => {
+                    saveBuild(builderStateOf(build, names.mods, own, shortSpec(build, names)))
+                    navigate('/keylab')
+                  }}
+                >
+                  Open in builder
+                </button>
+              )}
             </div>
           </div>
           {error && (

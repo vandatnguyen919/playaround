@@ -1,0 +1,119 @@
+/* Settings (AccountDesktop, AccountMobile): a title row, the section nav and
+   the sections of rows; Privacy · Blocked accounts so far (US-23). */
+
+.st-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 3px solid #000;
+}
+
+.st-top-btn {
+  min-height: 54px;
+}
+
+.st-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.st-nav {
+  flex: 0 0 260px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: sticky;
+  top: 24px;
+}
+
+.st-secl {
+  font-size: 15px;
+  font-weight: 800;
+  color: #000;
+  text-decoration: none;
+  border: 2.5px solid transparent;
+  min-height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.st-secl:hover {
+  border-color: #000;
+  background: #fff1c7;
+}
+
+.st-secl[aria-current='true'] {
+  background: var(--acc, #ffd24d);
+  border-color: #000;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.st-secs {
+  flex: 999 1 560px;
+  min-width: 0;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.st-sec {
+  padding: 0;
+  overflow: hidden;
+}
+
+.st .sech {
+  padding: 14px 16px;
+  background: var(--surface2);
+  border-bottom: 3px solid #000;
+}
+
+.st-h {
+  font-size: 22px;
+}
+
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  min-height: 72px;
+}
+
+.st-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-label {
+  font-weight: 900;
+}
+
+.st-value {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .st-nav {
+    position: static;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .st-row {
+    flex-wrap: wrap;
+  }
+}

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import app.keylab.community.domain.Blocks;
 import app.keylab.community.domain.Follows;
 import app.keylab.community.domain.Profile;
 import app.keylab.community.domain.Profiles;
@@ -21,10 +22,18 @@ public class ViewProfiles {
 
     private final Profiles profiles;
     private final Follows follows;
+    private final Blocks blocks;
 
-    ViewProfiles(Profiles profiles, Follows follows) {
+    ViewProfiles(Profiles profiles, Follows follows, Blocks blocks) {
         this.profiles = profiles;
         this.follows = follows;
+        this.blocks = blocks;
+    }
+
+    /** Whether the viewer blocked the owner (US-23), so the profile offers Unblock. */
+    @Transactional(readOnly = true)
+    public boolean blocked(UUID viewer, UUID owner) {
+        return blocks.has(viewer, owner);
     }
 
     /** The viewer's follow of the owner, if any (US-18). */
@@ -37,11 +46,12 @@ public class ViewProfiles {
      * @param viewer the signed-in caller, or null for a guest
      * An approved (active) follower sees a private profile as anyone sees a public one (US-18).
      *
-     * @return empty when no one has this username
+     * @return empty when no one has this username, or its owner blocked the viewer (US-23)
      */
     @Transactional(readOnly = true)
     public Optional<Visit> visit(String username, UUID viewer) {
         return profiles.byUsername(username)
+            .filter((profile) -> !blocks.has(profile.owner(), viewer))
             .map((profile) -> Visit.of(profile, viewer, profiles.isPrivate(profile.owner()),
                     follows.of(viewer, profile.owner()).filter((s) -> s == Follows.Status.ACTIVE).isPresent()));
     }

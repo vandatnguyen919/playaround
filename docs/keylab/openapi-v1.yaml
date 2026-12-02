@@ -4882,6 +4882,9 @@ components:
           - none
           - following
           - requested
+        blocked:
+          type: boolean
+          description: US-23; true when the caller blocked this person, so the menu offers Unblock.
         allowTrySetup:
           type: boolean
           description: US-19; false when the owner turned off "Let people try my setup". The app

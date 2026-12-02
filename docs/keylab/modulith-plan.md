@@ -238,7 +238,9 @@ not inside a story.
   `catalog.SwitchCards`. And on `moderation` and `backoffice` (US-20): the
   gallery reads the featured slots through `moderation.FeaturedBuilds` and
   leaves out suspended members through `backoffice.SuspendedMembers`; neither
-  module may refer back to community.
+  module may refer back to community. US-23 files reports through
+  `moderation.ReportInbox` instead of a `ReportFiled` event, for the same
+  reason: an event moderation listens to would make it depend on community.
   Next: the timeline listens to `BuildPublished`; publishes `UserFollowed`.
 - `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC. US-20 added `featured_slots` and the public `FeaturedBuilds` (read in `moderation.featured`); US-42 writes them.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.

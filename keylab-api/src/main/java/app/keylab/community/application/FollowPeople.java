@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import app.keylab.community.domain.Activities;
 import app.keylab.community.domain.CannotFollowSelf;
+import app.keylab.community.domain.Blocks;
 import app.keylab.community.domain.Follows;
 import app.keylab.community.domain.Follows.Status;
 import app.keylab.community.domain.Profile;
@@ -27,8 +28,10 @@ public class FollowPeople {
     private final Follows follows;
     private final Activities activities;
     private final OpenProfile openProfile;
+    private final Blocks blocks;
 
-    FollowPeople(Profiles profiles, Follows follows, Activities activities, OpenProfile openProfile) {
+    FollowPeople(Profiles profiles, Follows follows, Activities activities, OpenProfile openProfile, Blocks blocks) {
+        this.blocks = blocks;
         this.profiles = profiles;
         this.follows = follows;
         this.activities = activities;
@@ -43,7 +46,9 @@ public class FollowPeople {
      */
     @Transactional
     public Status follow(UUID member, String name, String keycloakUsername, String username) {
-        Profile target = profiles.byUsername(username).orElseThrow(() -> new UserNotFound(username));
+        Profile target = profiles.byUsername(username)
+            .filter((p) -> !blocks.has(p.owner(), member))
+            .orElseThrow(() -> new UserNotFound(username));
         if (target.owner().equals(member)) {
             throw new CannotFollowSelf();
         }

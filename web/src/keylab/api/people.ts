@@ -80,3 +80,26 @@ export async function listUserLikes(username: string, query: PageQuery = {}): Pr
   const page = await get('/users/{username}/likes', { path: { username }, query })
   return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
 }
+
+export type ReportReason = 'spam' | 'offensive' | 'impersonation' | 'other'
+
+/** SOC-12 (US-23): report a build or a profile; it lands in the moderation queue once. */
+export async function report(body: { targetType: 'build' | 'profile'; targetId: string; reason: ReportReason; note?: string }): Promise<void> {
+  await keylab.post('/reports', body, { headers: { 'Content-Type': 'application/json' } })
+}
+
+/** SOC-13 (US-23): block someone. Idempotent. */
+export async function block(username: string): Promise<void> {
+  await keylab.put(`/me/blocks/${encodeURIComponent(username)}`)
+}
+
+/** SOC-13: unblock. Idempotent. */
+export async function unblock(username: string): Promise<void> {
+  await keylab.delete(`/me/blocks/${encodeURIComponent(username)}`)
+}
+
+/** SOC-13: the people I blocked, newest first. */
+export async function listBlocks(query: PageQuery = {}): Promise<Page<UserRef>> {
+  const page = await get('/me/blocks', { query })
+  return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
+}
