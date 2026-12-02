@@ -1,0 +1,287 @@
+package app.keylab.community.adapter.in.web;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import app.keylab.builds.BuildSummary;
+import app.keylab.community.application.ViewProfiles;
+import app.keylab.community.domain.Profile;
+import app.keylab.community.domain.PublicTabs;
+import app.keylab.community.domain.Visit;
+import app.keylab.community.query.ActivityFeed;
+import app.keylab.community.query.CollectionsView;
+import app.keylab.community.query.ProfileBuilds;
+import app.keylab.community.query.ProfileOverview;
+import app.keylab.shared.UserId;
+import app.keylab.shared.paging.PageQuery;
+import app.keylab.shared.paging.PageResult;
+import app.keylab.shared.problem.ApiProblem;
+import app.keylab.shared.problem.ProblemTypes;
+
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * US-17: someone's profile as a visitor sees it. SOC-01 the profile, SOC-02
+ * their builds, SOC-04 and SOC-05 their collections, SOC-06 their activity.
+ * Guests are welcome. A private profile shows only its header
+ * ({@code restricted: true}) and its lists answer {@code 403 profile_private};
+ * a tab its owner hid answers {@code 403 tab_private}; the owner sees all.
+ * Answers depend on who asks, so they are never cached.
+ */
+@RestController
+class PeopleController {
+
+    private static final CacheControl NO_STORE = CacheControl.noStore().cachePrivate();
+
+    private final ViewProfiles viewProfiles;
+    private final ProfileOverview overview;
+    private final ProfileBuilds builds;
+    private final CollectionsView collections;
+    private final ActivityFeed activity;
+
+    PeopleController(ViewProfiles viewProfiles, ProfileOverview overview, ProfileBuilds builds,
+            CollectionsView collections, ActivityFeed activity) {
+        this.viewProfiles = viewProfiles;
+        this.overview = overview;
+        this.builds = builds;
+        this.collections = collections;
+        this.activity = activity;
+    }
+
+    /** SOC-01. */
+    @GetMapping("/v1/users/{username}")
+    ResponseEntity<Map<String, Object>> profile(@PathVariable String username, @AuthenticationPrincipal Jwt jwt) {
+        UUID viewer = viewer(jwt);
+        Visit visit = visit(username, viewer);
+        Profile profile = visit.profile();
+        Map<String, Object> body = new LinkedHashMap<>(ProfileJson.header(profile));
+        body.put("restricted", visit.restricted());
+        if (!visit.restricted()) {
+            ProfileOverview.Overview o = overview.of(profile.owner(), visit.own());
+            body.put("stats", o.stats());
+            body.put("soundSignature", o.soundSignature());
+            body.put("dailyDriver", builds.dailyDriver(profile.owner(), profile.dailyDriver())
+                .map((b) -> BuildViews.build(b, ProfileJson.ref(profile), null))
+                .orElse(null));
+            body.put("badges", o.badges());
+            body.put("publicTabs", ProfileJson.tabs(profile.tabs()));
+            body.put("collectionsLocked", visit.own() && collections.hasPrivate(profile.owner()));
+        }
+        // Follows arrive with US-18.
+        body.put("following", false);
+        body.put("followsYou", false);
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(body);
+    }
+
+    /** SOC-02: public builds, newest first; all of them for the owner. */
+    @GetMapping("/v1/users/{username}/builds")
+    ResponseEntity<PageResult<Map<String, Object>>> builds(@PathVariable String username, PageQuery page,
+            @AuthenticationPrincipal Jwt jwt) {
+        Visit visit = open(username, viewer(jwt), PublicTabs.Tab.BUILDS);
+        Map<String, Object> owner = ProfileJson.ref(visit.profile());
+        PageResult<BuildSummary> rows = paged(() -> builds.page(visit.profile().owner(), visit.own(), page));
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(rows.map((b) -> BuildViews.build(b, owner, null)));
+    }
+
+    /** SOC-04: public collections, newest first; private ones too for the owner. */
+    @GetMapping("/v1/users/{username}/collections")
+    ResponseEntity<PageResult<Map<String, Object>>> collections(@PathVariable String username, PageQuery page,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID viewer = viewer(jwt);
+        Visit visit = open(username, viewer, PublicTabs.Tab.COLLECTIONS);
+        PageResult<CollectionsView.Row> rows = paged(
+                () -> collections.ofOwner(visit.profile().owner(), visit.own(), page));
+        Function<CollectionsView.Row, Map<String, Object>> view = collectionViews(rows.data(), viewer);
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(rows.map(view));
+    }
+
+    /** SOC-05: one collection with its builds and switches; a private one for its owner only. */
+    @GetMapping("/v1/collections/{id}")
+    ResponseEntity<Map<String, Object>> collection(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+        UUID viewer = viewer(jwt);
+        CollectionsView.Row row = parseId(id).flatMap((uuid) -> collections.get(uuid, viewer))
+            .filter((r) -> r.ownerId().equals(viewer) || viewProfiles.owner(r.ownerId())
+                .map((p) -> !restricted(p, viewer))
+                .orElse(false))
+            .orElseThrow(PeopleController::collectionNotFound);
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(collectionViews(List.of(row), viewer).apply(row));
+    }
+
+    /** SOC-06: the timeline, newest first. Entries whose target the viewer may no longer see drop out. */
+    @GetMapping("/v1/users/{username}/activity")
+    ResponseEntity<PageResult<Map<String, Object>>> activity(@PathVariable String username, PageQuery page,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID viewer = viewer(jwt);
+        Visit visit = open(username, viewer, PublicTabs.Tab.ACTIVITY);
+        PageResult<ActivityFeed.Entry> rows = paged(() -> activity.of(visit.profile().owner(), page));
+        List<UUID> buildIds = rows.data().stream().filter((e) -> e.targetType().equals("build"))
+            .map((e) -> UUID.fromString(e.targetId())).toList();
+        Map<UUID, BuildSummary> shown = builds.visible(buildIds, viewer).stream()
+            .collect(Collectors.toMap(BuildSummary::id, Function.identity()));
+        Set<UUID> people = new HashSet<>();
+        rows.data().stream().filter((e) -> e.targetType().equals("user"))
+            .forEach((e) -> people.add(UUID.fromString(e.targetId())));
+        Map<UUID, Profile> refs = profiles(people);
+        Map<String, Object> actor = ProfileJson.ref(visit.profile());
+        List<Map<String, Object>> data = new ArrayList<>();
+        for (ActivityFeed.Entry e : rows.data()) {
+            Map<String, Object> target = target(e, shown, refs);
+            if (target == null) {
+                continue;
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", e.id());
+            item.put("kind", e.kind());
+            item.put("at", e.at());
+            item.put("actor", actor);
+            item.put("target", target);
+            data.add(item);
+        }
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(new PageResult<>(data, rows.page()));
+    }
+
+    private static Map<String, Object> target(ActivityFeed.Entry e, Map<UUID, BuildSummary> builds,
+            Map<UUID, Profile> people) {
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("type", e.targetType());
+        t.put("id", e.targetId());
+        switch (e.targetType()) {
+            case "build" -> {
+                BuildSummary b = builds.get(UUID.fromString(e.targetId()));
+                if (b == null) {
+                    return null;
+                }
+                t.put("label", b.name());
+                t.put("href", "/keylab/b/" + b.id());
+            }
+            case "user" -> {
+                Profile p = people.get(UUID.fromString(e.targetId()));
+                if (p == null) {
+                    return null;
+                }
+                t.put("label", "@" + p.fields().username());
+                t.put("href", "/keylab/u/" + p.fields().username());
+            }
+            default -> t.put("label", e.targetId());
+        }
+        return t;
+    }
+
+    /** Collections as the {@code Collection} schema, with their items' builds and switches read in one go. */
+    private Function<CollectionsView.Row, Map<String, Object>> collectionViews(List<CollectionsView.Row> rows,
+            UUID viewer) {
+        Map<UUID, BuildSummary> shown = builds.visible(CollectionsView.buildIds(rows), viewer).stream()
+            .collect(Collectors.toMap(BuildSummary::id, Function.identity()));
+        Map<String, Map<String, Object>> switches = overview.switchCards(CollectionsView.switchSlugs(rows));
+        Set<UUID> owners = new HashSet<>();
+        rows.forEach((r) -> owners.add(r.ownerId()));
+        shown.values().forEach((b) -> owners.add(b.ownerId()));
+        Map<UUID, Profile> refs = profiles(owners);
+        return (r) -> {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("id", r.id());
+            out.put("name", r.name());
+            out.put("description", r.description());
+            out.put("visibility", r.visibility());
+            Profile owner = refs.get(r.ownerId());
+            out.put("owner", owner == null ? null : ProfileJson.ref(owner));
+            out.put("itemCount", r.itemCount());
+            List<Map<String, Object>> items = new ArrayList<>();
+            for (CollectionsView.Item i : r.items()) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", i.id());
+                if (i.buildId() != null) {
+                    BuildSummary b = shown.get(i.buildId());
+                    if (b == null) {
+                        continue;
+                    }
+                    Profile bo = refs.get(b.ownerId());
+                    item.put("kind", "build");
+                    item.put("build", BuildViews.build(b, bo == null ? null : ProfileJson.ref(bo), null));
+                }
+                else {
+                    Map<String, Object> sw = switches.get(i.switchSlug());
+                    if (sw == null) {
+                        continue;
+                    }
+                    item.put("kind", "switch");
+                    item.put("switch", sw);
+                }
+                items.add(item);
+            }
+            out.put("items", items);
+            out.put("createdAt", r.createdAt());
+            out.put("updatedAt", r.updatedAt());
+            out.put("version", r.version());
+            return out;
+        };
+    }
+
+    private Map<UUID, Profile> profiles(Set<UUID> owners) {
+        return viewProfiles.owners(owners).stream().collect(Collectors.toMap(Profile::owner, Function.identity()));
+    }
+
+    private boolean restricted(Profile owner, UUID viewer) {
+        return viewProfiles.visit(owner.fields().username(), viewer).map(Visit::restricted).orElse(true);
+    }
+
+    private Visit visit(String username, UUID viewer) {
+        return viewProfiles.visit(username, viewer).orElseThrow(() -> ApiProblem.of(ProblemTypes.NOT_FOUND,
+                "user_not_found", "User not found", "There is no one with this username."));
+    }
+
+    /** The profile, when the viewer may open this tab of it. */
+    private Visit open(String username, UUID viewer, PublicTabs.Tab tab) {
+        Visit visit = visit(username, viewer);
+        if (visit.restricted()) {
+            throw ApiProblem.of(ProblemTypes.FORBIDDEN, "profile_private", "This profile is private",
+                    "Only people its owner approves can see it.");
+        }
+        if (!visit.mayOpen(tab)) {
+            throw ApiProblem.of(ProblemTypes.FORBIDDEN, "tab_private", "This tab is private",
+                    "Its owner keeps it to themselves.");
+        }
+        return visit;
+    }
+
+    private static <T> T paged(java.util.function.Supplier<T> read) {
+        try {
+            return read.get();
+        }
+        catch (IllegalArgumentException ex) {
+            throw ApiProblem.of(ProblemTypes.BAD_REQUEST, "invalid_page_token",
+                    "page_token is not a token from a previous page");
+        }
+    }
+
+    private static java.util.Optional<UUID> parseId(String id) {
+        try {
+            return java.util.Optional.of(UUID.fromString(id));
+        }
+        catch (IllegalArgumentException ex) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    private static ApiProblem collectionNotFound() {
+        return ApiProblem.of(ProblemTypes.NOT_FOUND, "collection_not_found", "Collection not found",
+                "It is private, was deleted, or the link is wrong.");
+    }
+
+    private static UUID viewer(Jwt jwt) {
+        return jwt == null ? null : UserId.of(jwt).value();
+    }
+}

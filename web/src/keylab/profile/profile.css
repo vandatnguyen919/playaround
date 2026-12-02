@@ -1364,3 +1364,264 @@
     min-height: 200px;
   }
 }
+
+/* --- Public profile states, collections and activity (US-17) ---------------- */
+
+.pv .sticker.pv-follows-you {
+  background: #99d6ff;
+}
+
+.pv .sticker.pv-private-tag {
+  background: #fff;
+}
+
+.pv-state {
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  background: #fff1c7;
+}
+
+.pv-state .sub {
+  max-width: 460px;
+}
+
+.pv-state-ic {
+  width: 76px;
+  height: 76px;
+  border: 3px solid #000;
+  background: #fff;
+  box-shadow: 5px 5px 0 #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  font-weight: 900;
+}
+
+.pv-state-ic.sky {
+  background: #99d6ff;
+}
+
+.pv-state-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.pv-hidden-note {
+  margin: -8px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pv-more {
+  align-self: flex-start;
+}
+
+.pv-folders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 20px;
+  padding-top: 14px;
+}
+
+.pv .folder {
+  appearance: none;
+  margin: 0;
+  font: inherit;
+  color: #000;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  background: #fff;
+  border: 3px solid #000;
+  border-radius: 0;
+  padding: 16px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 168px;
+  box-shadow: 5px 5px 0 #000;
+}
+
+.pv .folder:hover {
+  background: #fff1c7;
+}
+
+.pv .folder[aria-pressed="true"] {
+  background: #ffd24d;
+}
+
+.pv .folder:focus-visible {
+  outline: 3px solid #f16b53;
+  outline-offset: 3px;
+}
+
+.pv .folder .ftab {
+  position: absolute;
+  left: -3px;
+  top: -15px;
+  width: 74px;
+  height: 14px;
+  border: 3px solid #000;
+  border-bottom: 0;
+  background: inherit;
+}
+
+.folder-sw {
+  display: flex;
+  gap: 4px;
+}
+
+.folder-sw span {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #000;
+}
+
+.folder-name {
+  font-size: 18px;
+  line-height: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.folder-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pv .newb.newb-col {
+  min-height: 168px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pv .newb.newb-col .plus {
+  width: 48px;
+  height: 48px;
+}
+
+.pv-col {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #fff1c7;
+}
+
+.pv .pv-col-h {
+  font-size: 22px;
+}
+
+.pv-col-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.pv .pv-col-tile {
+  flex: 0 1 300px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 62px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  color: #000;
+  text-decoration: none;
+}
+
+.pv-col-thumb {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 2.5px solid #000;
+}
+
+.pv-col-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pv-col-n {
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.pv-col-s {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pv-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.pv-empty.left {
+  align-items: flex-start;
+  text-align: left;
+  padding: 28px;
+}
+
+.pv-tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pv-tl-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 0;
+  border-bottom: 2px solid #000;
+}
+
+.pv-tl-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid #000;
+  margin-top: 2px;
+}
+
+.pv-tl-t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.pv-tl-time {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .pv-folders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .pv-folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

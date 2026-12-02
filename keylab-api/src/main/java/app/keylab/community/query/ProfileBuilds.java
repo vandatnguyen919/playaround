@@ -23,6 +23,17 @@ public class ProfileBuilds {
         this.builds = builds;
     }
 
+    /** SOC-02: one page of an owner's builds, private ones only for the owner. */
+    public app.keylab.shared.paging.PageResult<BuildSummary> page(UUID owner, boolean own,
+            app.keylab.shared.paging.PageQuery page) {
+        return builds.pageOfOwner(owner, own, page);
+    }
+
+    /** Builds by id the viewer may see, in the order asked. */
+    public List<BuildSummary> visible(java.util.Collection<UUID> ids, UUID viewer) {
+        return builds.visible(ids, viewer);
+    }
+
     /** The pinned build, while it is the owner's, public and not deleted. */
     public Optional<BuildSummary> dailyDriver(UUID owner, UUID pin) {
         if (pin == null) {

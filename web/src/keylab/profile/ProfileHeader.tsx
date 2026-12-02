@@ -56,11 +56,14 @@ export default function ProfileHeader({
   compact = false,
   headingLevel = 1,
   actions,
+  badges,
 }: {
   person: HeaderPerson
   compact?: boolean
   headingLevel?: 1 | 2 | 3
   actions?: ReactNode
+  /** Stickers after the plan, such as Follows you or Private (US-17, US-18). */
+  badges?: ReactNode
 }) {
   const Heading = `h${headingLevel}` as 'h1' | 'h2' | 'h3'
   const avatar = (
@@ -76,6 +79,7 @@ export default function ProfileHeader({
         <span className={person.plan === 'pro' ? 'sticker ph-plan pro' : 'sticker ph-plan'}>
           {person.plan === 'pro' ? '★ Pro' : 'Free'}
         </span>
+        {badges}
       </div>
     </>
   )

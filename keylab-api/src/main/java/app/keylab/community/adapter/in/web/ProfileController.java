@@ -14,6 +14,7 @@ import app.keylab.community.domain.AvatarImages;
 import app.keylab.community.domain.Profile;
 import app.keylab.community.query.ProfileBuilds;
 import app.keylab.community.query.ProfileOverview;
+import app.keylab.community.query.CollectionsView;
 import app.keylab.shared.UserId;
 import app.keylab.shared.concurrency.ETags;
 import app.keylab.shared.concurrency.IfMatch;
@@ -60,11 +61,14 @@ class ProfileController {
     private final ProfileBuilds profileBuilds;
     private final ChangeAvatar changeAvatar;
     private final ProfileOverview overview;
+    private final CollectionsView collections;
     private final JsonMapper json;
 
     ProfileController(OpenProfile openProfile, EditProfile editProfile, CheckUsername checkUsername,
-            ProfileBuilds profileBuilds, ChangeAvatar changeAvatar, ProfileOverview overview, JsonMapper json) {
+            ProfileBuilds profileBuilds, ChangeAvatar changeAvatar, ProfileOverview overview, CollectionsView collections,
+            JsonMapper json) {
         this.overview = overview;
+        this.collections = collections;
         this.changeAvatar = changeAvatar;
         this.profileBuilds = profileBuilds;
         this.openProfile = openProfile;
@@ -161,13 +165,12 @@ class ProfileController {
     }
 
     private ResponseEntity<Map<String, Object>> answer(Profile profile, Jwt jwt) {
-        return ResponseEntity.ok()
-            .cacheControl(PRIVATE)
-            .eTag(ETags.of(profile.version()))
-            .body(ProfileJson.me(profile, jwt.getClaimAsString("email"), roles(jwt), profileBuilds
-                .dailyDriver(profile.owner(), profile.dailyDriver())
-                .map((build) -> BuildViews.build(build, ProfileJson.ref(profile), null))
-                .orElse(null), overview.of(profile.owner(), true)));
+        Map<String, Object> body = ProfileJson.me(profile, jwt.getClaimAsString("email"), roles(jwt), profileBuilds
+            .dailyDriver(profile.owner(), profile.dailyDriver())
+            .map((build) -> BuildViews.build(build, ProfileJson.ref(profile), null))
+            .orElse(null), overview.of(profile.owner(), true));
+        body.put("collectionsLocked", collections.hasPrivate(profile.owner()));
+        return ResponseEntity.ok().cacheControl(PRIVATE).eTag(ETags.of(profile.version())).body(body);
     }
 
     private static UUID member(Jwt jwt) {
