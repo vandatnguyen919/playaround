@@ -7,13 +7,15 @@ import { recordingFor } from '../catalog/sounds.ts'
 import SwitchCard, { SwitchCardLoading } from '../catalog/SwitchCard.tsx'
 import { useCardPlayer } from '../catalog/useCardPlayer.ts'
 import Waveform from '../catalog/Waveform.tsx'
+import CommunityGallery from './CommunityGallery.tsx'
 import './landing.css'
 
 // The landing page (MktLanding.dc.html, MktLandingMobile.dc.html), so far
 // the hero copy and the "Compare three switches" strip (US-03): three
 // recorded switches from CAT-01, each with its press and release from CAT-03
 // and a waveform drawn from the stored peaks. The hero keyboard and the
-// other sections arrive with their own stories.
+// other sections arrive with their own stories. "Built by the community"
+// (US-20) shows the gallery from SOC-11.
 
 type Strip =
   | { state: 'loading' }
@@ -156,6 +158,8 @@ export default function LandingPage() {
 
         </div>
       </section>
+
+      <CommunityGallery />
     </main>
   )
 }

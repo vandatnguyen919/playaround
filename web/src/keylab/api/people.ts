@@ -58,3 +58,9 @@ export async function listPeople(username: string, which: 'followers' | 'followi
       : await get('/users/{username}/following', { path: { username }, query })
   return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
 }
+
+/** SOC-11 (US-20): the community gallery; featured is one page of up to four, in slot order. */
+export async function listCommunityBuilds(filter: 'featured' | 'new' | 'popular', query: PageQuery = {}): Promise<Page<Build>> {
+  const page = await get('/community/builds', { query: { filter, ...query } })
+  return { data: page.data, nextPageToken: page.page.nextPageToken ?? null }
+}

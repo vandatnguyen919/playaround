@@ -235,9 +235,12 @@ not inside a story.
   It also depends on `sound` (US-25): avatars are uploads, which `sound`
   owns, reached through `SoundApi.avatarTicket` and `useAvatar`. And on
   `catalog` (US-16): the sound signature names switches through
-  `catalog.SwitchCards`.
+  `catalog.SwitchCards`. And on `moderation` and `backoffice` (US-20): the
+  gallery reads the featured slots through `moderation.FeaturedBuilds` and
+  leaves out suspended members through `backoffice.SuspendedMembers`; neither
+  module may refer back to community.
   Next: the timeline listens to `BuildPublished`; publishes `UserFollowed`.
-- `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC.
+- `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC. US-20 added `featured_slots` and the public `FeaturedBuilds` (read in `moderation.featured`); US-42 writes them.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.
 - `billing`: ports and adapters; `adapter/out/provider` for the payment
   provider, `adapter/in/web/WebhookController` (ACC-08).

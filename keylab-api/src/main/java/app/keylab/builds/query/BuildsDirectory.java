@@ -46,6 +46,17 @@ class BuildsDirectory implements BuildsApi {
         }
     }
 
+    @Override
+    public app.keylab.shared.paging.PageResult<BuildSummary> gallery(boolean popular,
+            Collection<UUID> excludedOwners, app.keylab.shared.paging.PageQuery page) {
+        try {
+            return builds.gallery(popular, excludedOwners, page).map(BuildsDirectory::summary);
+        }
+        catch (MyBuilds.BadPageToken ex) {
+            throw new IllegalArgumentException("page_token is not from this list", ex);
+        }
+    }
+
     static BuildSummary summary(BuildRow r) {
         return new BuildSummary(r.id(), r.ownerId(), r.name(), r.visibility(), r.likeCount(), r.copiedFrom(),
                 r.version(), r.createdAt(), r.updatedAt(), r.layout(), r.switchSlug(), r.variant(),

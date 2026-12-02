@@ -369,9 +369,9 @@ As a visitor, I want to browse community builds and open the author's profile.
 
 **Done when**
 
-- [ ] Featured (4 slots in order), new and popular lists
-- [ ] Author link on each BuildCard opens the public profile
-- [ ] Hidden and suspended authors' builds never appear
+- [x] Featured (4 slots in order), new and popular lists
+- [x] Author link on each BuildCard opens the public profile
+- [x] Hidden and suspended authors' builds never appear
 
 ### US-21 · Like builds and see them in Liked
 

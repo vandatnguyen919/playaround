@@ -17,6 +17,7 @@ import app.keylab.community.domain.PublicTabs;
 import app.keylab.community.domain.Visit;
 import app.keylab.community.query.ActivityFeed;
 import app.keylab.community.query.CollectionsView;
+import app.keylab.community.query.CommunityGallery;
 import app.keylab.community.query.FollowsView;
 import app.keylab.community.application.FollowPeople;
 import app.keylab.community.domain.Follows;
@@ -61,9 +62,12 @@ class PeopleController {
     private final ActivityFeed activity;
     private final FollowsView followsView;
     private final FollowPeople followPeople;
+    private final CommunityGallery gallery;
 
     PeopleController(ViewProfiles viewProfiles, ProfileOverview overview, ProfileBuilds builds,
-            CollectionsView collections, ActivityFeed activity, FollowsView followsView, FollowPeople followPeople) {
+            CollectionsView collections, ActivityFeed activity, FollowsView followsView, FollowPeople followPeople,
+            CommunityGallery gallery) {
+        this.gallery = gallery;
         this.followsView = followsView;
         this.followPeople = followPeople;
         this.viewProfiles = viewProfiles;
@@ -159,6 +163,30 @@ class PeopleController {
         Map<String, Object> owner = ProfileJson.ref(visit.profile());
         PageResult<BuildSummary> rows = paged(() -> builds.page(visit.profile().owner(), visit.own(), page));
         return ResponseEntity.ok().cacheControl(NO_STORE).body(rows.map((b) -> BuildViews.build(b, owner, null)));
+    }
+
+    /**
+     * SOC-11 (US-20): the community gallery, each build with its author. A build
+     * whose author has no profile yet has nothing to link to, so it is left out.
+     */
+    @GetMapping("/v1/community/builds")
+    ResponseEntity<PageResult<Map<String, Object>>> gallery(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "featured") String filter,
+            PageQuery page) {
+        CommunityGallery.Filter which = CommunityGallery.Filter.from(filter);
+        if (which == null) {
+            throw ApiProblem.of(ProblemTypes.BAD_REQUEST, "invalid_filter",
+                    "filter is featured, new or popular");
+        }
+        PageResult<BuildSummary> rows = paged(() -> gallery.page(which, page));
+        Set<UUID> owners = new HashSet<>();
+        rows.data().forEach((b) -> owners.add(b.ownerId()));
+        Map<UUID, Profile> authors = profiles(owners);
+        List<Map<String, Object>> data = rows.data().stream()
+            .filter((b) -> authors.containsKey(b.ownerId()))
+            .map((b) -> BuildViews.build(b, ProfileJson.ref(authors.get(b.ownerId())), null))
+            .toList();
+        return ResponseEntity.ok().cacheControl(NO_STORE).body(new PageResult<>(data, rows.page()));
     }
 
     /** SOC-04: public collections, newest first; private ones too for the owner. */

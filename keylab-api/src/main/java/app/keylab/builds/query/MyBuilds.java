@@ -109,6 +109,51 @@ public class MyBuilds {
                 sort == Sort.UPDATED ? row.updatedAt() : row.createdAt(), row.id()));
     }
 
+    /**
+     * SOC-11 (US-20): public builds that are not deleted, from everyone but
+     * {@code excludedOwners}. {@code popular} sorts by likes, then by last
+     * change; {@code new} by creation.
+     *
+     * @throws BadPageToken for a token from the other order or not from this list
+     */
+    @Transactional(readOnly = true)
+    public PageResult<BuildRow> gallery(boolean popular, java.util.Collection<UUID> excludedOwners, PageQuery page) {
+        String wire = popular ? "popular" : "new";
+        StringBuilder sql = new StringBuilder(COLUMNS)
+            .append(" WHERE b.visibility = 'public' AND b.deleted_at IS NULL");
+        Map<String, Object> params = new HashMap<>();
+        if (!excludedOwners.isEmpty()) {
+            sql.append(" AND b.owner_id NOT IN (:excluded)");
+            params.put("excluded", excludedOwners);
+        }
+        if (!page.isFirstPage()) {
+            Cursor cursor = page.cursor();
+            if (!wire.equals(cursor.value(0))) {
+                throw new BadPageToken();
+            }
+            try {
+                params.put("afterTime", Timestamp.from(Instant.parse(cursor.value(1))));
+                params.put("afterId", UUID.fromString(cursor.value(2)));
+                if (popular) {
+                    params.put("afterLikes", Integer.parseInt(cursor.value(3)));
+                }
+            }
+            catch (DateTimeParseException | IllegalArgumentException ex) {
+                throw new BadPageToken();
+            }
+            sql.append(popular ? " AND (b.like_count, b.updated_at, b.id) < (:afterLikes, :afterTime, :afterId)"
+                    : " AND (b.created_at, b.id) < (:afterTime, :afterId)");
+        }
+        sql.append(popular ? " ORDER BY b.like_count DESC, b.updated_at DESC, b.id DESC"
+                : " ORDER BY b.created_at DESC, b.id DESC");
+        sql.append(" LIMIT :limit");
+        params.put("limit", page.limit());
+        List<Base> rows = jdbc.sql(sql.toString()).params(params).query(MyBuilds::base).list();
+        return PageResult.of(withMods(rows), page, (row) -> popular
+                ? Cursor.of(wire, row.updatedAt(), row.id(), row.likeCount())
+                : Cursor.of(wire, row.createdAt(), row.id()));
+    }
+
     /** One of the owner's builds that is not deleted. */
     @Transactional(readOnly = true)
     public Optional<BuildRow> get(UUID owner, UUID id) {

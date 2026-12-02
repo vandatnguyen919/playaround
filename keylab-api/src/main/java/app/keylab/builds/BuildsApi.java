@@ -41,6 +41,16 @@ public interface BuildsApi {
     app.keylab.shared.paging.PageResult<BuildSummary> pageOfOwner(UUID owner, boolean includePrivate,
             app.keylab.shared.paging.PageQuery page);
 
+    /**
+     * SOC-11 (US-20): one page of everyone's public builds that are not
+     * deleted, leaving out the builds of {@code excludedOwners}.
+     *
+     * @param popular true for most liked first, false for newest first
+     * @throws IllegalArgumentException for a page token that is not from this list
+     */
+    app.keylab.shared.paging.PageResult<BuildSummary> gallery(boolean popular, Collection<UUID> excludedOwners,
+            app.keylab.shared.paging.PageQuery page);
+
     /** How many of an owner's builds {@link #ofOwner} reads at most. */
     int OWNER_LIMIT = 500;
 }

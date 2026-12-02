@@ -219,6 +219,8 @@ The build body that BLD-02 accepts and BLD-03 returns:
 
 The caller is always `/v1/me`; anyone else is `/v1/users/{username}`.
 
+Community gallery (US-20): SOC-11 `filter=featured` (the default) is one page of up to four builds in slot order from `moderation.featured_slots`, without paging; `new` sorts by creation and `popular` by `like_count`, then last change, both paged. Only public builds that are not deleted show, and never those of a hidden author (a private profile) or a suspended member (`backoffice.suspended_users`); a build whose author has no profile yet is left out too, since it has no profile to link. Each build's `owner` is the author's UserRef. Another filter is `400 invalid_filter`. The landing page shows the featured builds, then the most liked, six in all.
+
 Try their setup (US-19): SOC-01 says `allowTrySetup` (`community.profiles.allow_try_setup`, on at first; Settings → Privacy turns it off with US-29). The button opens `/keylab/playground?build={dailyDriver.id}`, which reads the build through BLD-03 and plays it through BLD-10, so guests can try a public daily driver too. The module is `community`, not `builds` as the story says: the setting is part of the profile, and builds needs nothing new.
 
 Follows (US-18): `community.follows` keeps one row per follower and followee, `active` or `requested`. Following a private profile is a request (`202`); only active follows count in the stats, appear in SOC-08 and open a private profile. Approving requests comes with Settings → Privacy (US-29). A new active follow goes on the follower's timeline. SOC-01 adds `followStatus` (none, following, requested) and `self`.
