@@ -22,4 +22,10 @@ public interface Builds {
      * @throws BuildChangedMeanwhile when another change got in first
      */
     void save(Build build);
+
+    /**
+     * Copies community's like count onto the build (US-21). It is not an edit:
+     * the version, and so the ETag, stay as they are.
+     */
+    void setLikeCount(UUID id, int count);
 }

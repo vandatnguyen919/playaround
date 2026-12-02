@@ -383,9 +383,9 @@ As a member, I want to like builds and find them in my Liked tab.
 
 **Done when**
 
-- [ ] PUT and DELETE /v1/me/likes/{build_id} are idempotent; heart toggles instantly
-- [ ] Liked tab lists builds with authors, newest first
-- [ ] Like counts update on the card
+- [x] PUT and DELETE /v1/me/likes/{build_id} are idempotent; heart toggles instantly
+- [x] Liked tab lists builds with authors, newest first
+- [x] Like counts update on the card
 
 ### US-22 · Collections of builds and switches
 

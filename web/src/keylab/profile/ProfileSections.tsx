@@ -492,7 +492,21 @@ function Heart() {
 }
 
 /** A build in the profile grid: Public/Private and Daily driver stickers, likes, then the card. */
-export function ProfileBuild({ build, names, own, pinned, top }: { build: Build; names: PartNames; own: boolean; pinned: boolean; top?: ReactNode }) {
+export function ProfileBuild({
+  build,
+  names,
+  own,
+  pinned,
+  top,
+  foot,
+}: {
+  build: Build
+  names: PartNames
+  own: boolean
+  pinned: boolean
+  top?: ReactNode
+  foot?: ReactNode
+}) {
   const priv = build.visibility === 'private'
   return (
     <article aria-label={build.name} className="pv-build">
@@ -514,6 +528,7 @@ export function ProfileBuild({ build, names, own, pinned, top }: { build: Build;
       <Link to={`/keylab/b/${build.id}`} className="pv-build-link" aria-label={`Open ${build.name}`}>
         <BuildCard build={build} names={names} keyboardWidth={300} />
       </Link>
+      {foot}
     </article>
   )
 }

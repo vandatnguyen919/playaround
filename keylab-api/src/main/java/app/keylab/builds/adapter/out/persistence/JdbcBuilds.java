@@ -41,6 +41,11 @@ class JdbcBuilds implements Builds {
     private final JdbcClient jdbc;
     private final JsonMapper json;
 
+    @Override
+    public void setLikeCount(UUID id, int count) {
+        jdbc.sql("UPDATE builds.builds SET like_count = ? WHERE id = ?").params(count, id).update();
+    }
+
     JdbcBuilds(JdbcClient jdbc, JsonMapper json) {
         this.jdbc = jdbc;
         this.json = json;

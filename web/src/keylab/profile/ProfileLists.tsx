@@ -1,15 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Build } from '../api/builds.ts'
-import {
-  getCollection,
-  listUserActivity,
-  listUserBuilds,
-  listUserCollections,
-  type ActivityItem,
-  type Collection,
-  type Page,
-} from '../api/people.ts'
+import { getCollection, listUserActivity, listUserBuilds, listUserCollections, type ActivityItem, type Collection, type Page, listUserLikes } from '../api/people.ts'
 import { toApiProblem } from '../api/problem.ts'
 import { whenLabel } from '../builder/savedBuild.ts'
 
@@ -60,6 +52,11 @@ export function useProfileList<T>(
 
 export function useUserBuilds(username: string, active: boolean) {
   return useProfileList<Build>(`b:${username}`, active, (token) => listUserBuilds(username, { page_size: 24, page_token: token }))
+}
+
+/** SOC-03 (US-21): builds they liked, newest like first. */
+export function useUserLikes(username: string, active: boolean) {
+  return useProfileList<Build>(`l:${username}`, active, (token) => listUserLikes(username, { page_size: 24, page_token: token }))
 }
 
 export function useUserCollections(username: string, active: boolean) {

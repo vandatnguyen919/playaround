@@ -532,7 +532,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Builds they liked
+         * Builds they liked, newest like first, each with its author (US-21)
          * @description **SOC-03** · access: Public · stories: US-21 · module: `community`
          */
         get: operations["listUserLikes"];
@@ -686,13 +686,13 @@ export interface paths {
         get?: never;
         /**
          * Like a build
-         * @description **SOC-09** · access: Member · stories: US-21 · module: `community`
+         * @description **SOC-09** · access: Member · stories: US-21 · module: `community`. Idempotent. `404 build_not_found` for a build the caller may not see.
          */
         put: operations["likeBuild"];
         post?: never;
         /**
          * Unlike a build
-         * @description **SOC-09** · access: Member · stories: US-21 · module: `community`
+         * @description **SOC-09** · access: Member · stories: US-21 · module: `community`. Idempotent; a build never liked, or gone, is `204` too.
          */
         delete: operations["unlikeBuild"];
         options?: never;
@@ -1927,6 +1927,8 @@ export interface components {
             /** @description On BLD-01, BLD-02 and BLD-04 the caller owns the build, and `username` is `me` until profiles give members a username. On BLD-03 it is `me` for the owner and `member` for anyone else, until profiles (US-24). */
             owner: components["schemas"]["UserRef"];
             likeCount?: number;
+            /** @description US-21. Whether the signed-in caller likes the build; only in the community lists (SOC-02, SOC-03, SOC-11) and absent for guests. */
+            liked?: boolean;
             copiedFrom?: null | {
                 /** Format: uuid */
                 buildId?: string;

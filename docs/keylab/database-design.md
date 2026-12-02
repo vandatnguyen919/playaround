@@ -106,7 +106,7 @@ Catalog rows are retired with `is_active = false`, never deleted, so old builds 
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | `share_links` | `slug` text PK, `build_id` FK, `version_id` FK null, `created_by` FK users, `revoked_at` | A null `version_id` follows the latest save |
-| `likes` | `user_id` FK, `build_id` FK, PK (`user_id`, `build_id`) | One like per person per build |
+| `likes` (schema `community`) | `user_id`, `build_id` (no FK across schemas), `created_at`, PK (`user_id`, `build_id`) | One like per person per build. US-21 (`community/V9__likes.sql`): community owns likes; indexed by member, newest first, for the Liked tab (SOC-03) and by build for the count |
 | `typing_prompts` | `id` int PK, `text`, `lang` | Lines for the typing test |
 | `typing_results` | `id` bigint identity PK, `user_id` FK null, `build_version_id` FK null, `prompt_id` FK, `wpm` smallint, `accuracy` numeric(5,2), `duration_ms` int | Append only; `user_id` null for guests |
 
@@ -159,7 +159,7 @@ One Postgres instance with a read replica covers KeyLab well past launch; these 
 
 **Deleting:** deleted builds keep `deleted_at` for 30 days so My builds can offer Undo, then a nightly job removes them and their images.
 
-**Counters:** a like writes the `likes` row and bumps a Redis counter. A job copies counts into `builds.like_count` every minute, so the feed sorts without counting rows.
+**Counters:** a like writes the `likes` row and bumps a Redis counter. A job copies counts into `builds.like_count` every minute, so the feed sorts without counting rows. Until Redis arrives (US-21), community recounts a build's likes on each like or unlike and hands the number to builds through `BuildsApi.setLikeCount`, in the same transaction; the build's `version` does not move.
 
 **When to change this:** partition `typing_results` by month, or move it to the analytics store, only once it passes about 100 million rows.
 
