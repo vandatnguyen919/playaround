@@ -421,8 +421,7 @@
 
 /* My profile (US-24 builds the header; the rest of the page is US-16). */
 .mp-head {
-  border: 3px dashed var(--text);
-  padding: 20px;
+  padding: 0;
 }
 
 @media (max-width: 1023px) {

@@ -178,6 +178,14 @@ function Profile({
             ) : (
               <>
                 {!user.blocked && <FollowButton user={user} signedIn={signedIn} onUser={onUser} notify={notify} />}
+                {!restricted && dailyDriver && user.allowTrySetup !== false && (
+                  <Link className="kc coral" to={`/keylab/playground?build=${dailyDriver.id}`} data-testid="try-setup-head">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M6 4v16l14-8z" />
+                    </svg>
+                    Try their setup
+                  </Link>
+                )}
                 {signedIn && <ProfileMenu user={user} onUser={onUser} notify={notify} />}
               </>
             )

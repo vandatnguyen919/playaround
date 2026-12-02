@@ -6,7 +6,7 @@ One commit per story on stacked local branches, in this order, each branched fro
 `feat/us-26-daily-driver-tabs`, `feat/us-25-avatar`, `feat/us-16-my-profile`,
 `feat/us-17-public-profile`, `feat/us-18-follow`, `feat/us-19-try-setup`, `feat/us-20-gallery`,
 `feat/us-21-likes`, `feat/us-22-collections`, `feat/us-15-copy-build`, `feat/us-23-report-block`.
-Nothing is pushed, and there are no PRs yet. Each story's specs (user-stories.md, api-design-v1.md,
+PRs are listed below. Each story's specs (user-stories.md, api-design-v1.md,
 openapi-v1.yaml, database-design.md and modulith-plan.md where relevant) changed in its own commit.
 Verified per story: the community, builds, modularity and architecture tests (new
 `ProfileOverviewApiTest`, `PublicProfileApiTest`, `FollowApiTest`, `TrySetupApiTest`,
@@ -25,9 +25,13 @@ Verified per story: the community, builds, modularity and architecture tests (ne
   - US-15: no change.
   - US-23: Module `community` and `moderation` (reports land in `moderation.reports`); screens add
     Settings · Privacy (AccountDesktop, AccountMobile) for the block list.
-- **Not run:** the full keylab-api suite in one go, e2e specs for these stories, a keylab-api
-  restart from the new jar, and a browser check against the designs. Next action: Dan says
-  when to restart keylab-api; then run the suite and check the pages.
+- **Checked since:** the full keylab-api suite (226 tests, 0 failed); the stack restarted from
+  the new jars; the new `e2e/tests/keylab-community.spec.ts` (gallery, try setup, follow, like,
+  collect, copy, report, block and unblock in Settings) passes with `keylab-edit-profile.spec.ts`.
+  Its screenshots were compared with PublicProfileDesktop, MktLanding and AccountDesktop, which
+  led to these fixes in the last commit: the header's Try their setup button, no Open in builder
+  on someone else's daily driver, no dashed frame around the profile header, and the Settings
+  title row and section nav. Not run: the phone layouts of these pages and the rest of the e2e suite.
 - **Rows another story writes:** `moderation.featured_slots` (US-42), `backoffice.suspended_users`
   (US-41), `profiles.private` and `profiles.allow_try_setup` (US-29). Until then they are set
   through SQL, as the tests do. Approving follow requests waits for US-29 too.
