@@ -69,11 +69,11 @@ class JdbcBuilds implements Builds {
     @Override
     public void add(Build build) {
         jdbc.sql("""
-                INSERT INTO builds.builds (id, owner_id, name, visibility, version, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO builds.builds (id, owner_id, name, visibility, version, created_at, updated_at, remixed_from)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """)
             .params(build.id(), build.ownerId(), build.name(), build.visibility().wire(), build.version(),
-                    Timestamp.from(build.createdAt()), Timestamp.from(build.updatedAt()))
+                    Timestamp.from(build.createdAt()), Timestamp.from(build.updatedAt()), build.copiedFrom())
             .update();
         UUID versionId = insertVersion(build.id(), build.current(), build.createdAt());
         jdbc.sql("UPDATE builds.builds SET current_version_id = ? WHERE id = ?").params(versionId, build.id()).update();

@@ -8,6 +8,7 @@ import type { KeyboardHandle } from '../builder/Keyboard.tsx'
 import { playStroke, preload } from '../builder/recipePlayer.ts'
 import { recipeQueryOf } from '../builder/savedBuild.ts'
 import { usePartNames } from '../builder/usePartNames.ts'
+import { CopyBuildButton } from '../profile/CopyBuildButton.tsx'
 import './sharedBuild.css'
 
 // A build's link (US-09): /keylab/b/:id, open to guests. BLD-03 answers a
@@ -146,6 +147,7 @@ function SharedBuild({ build }: { build: Build }) {
             <Link className="kc" to="/keylab">
               Build your own
             </Link>
+            {build.owner.username !== 'me' && <CopyBuildButton build={build} names={names} big />}
           </div>
           {(error || !query) && (
             <p className="sb-error" role="alert">

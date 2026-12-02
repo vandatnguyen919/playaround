@@ -411,9 +411,9 @@ As a member, I want to copy someone's build into my builds to remix it.
 
 **Done when**
 
-- [ ] Copy creates a private build credited with copiedFrom
-- [ ] Only public builds can be copied
-- [ ] The copy opens in the builder
+- [x] Copy creates a private build credited with copiedFrom
+- [x] Only public builds can be copied
+- [x] The copy opens in the builder
 
 ### US-23 · Report or block a profile
 

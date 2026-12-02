@@ -66,12 +66,15 @@ class BuildController {
     private final EditBuild editBuild;
     private final DeleteBuild deleteBuild;
     private final ImportGuestBuilds importGuestBuilds;
+    private final app.keylab.builds.application.CopyBuild copyBuild;
     private final MyBuilds myBuilds;
     private final IdempotencyKeys idempotencyKeys;
     private final JsonMapper json;
 
     BuildController(SaveBuild saveBuild, EditBuild editBuild, DeleteBuild deleteBuild,
-            ImportGuestBuilds importGuestBuilds, MyBuilds myBuilds, IdempotencyKeys idempotencyKeys, JsonMapper json) {
+            ImportGuestBuilds importGuestBuilds, MyBuilds myBuilds, IdempotencyKeys idempotencyKeys, JsonMapper json,
+            app.keylab.builds.application.CopyBuild copyBuild) {
+        this.copyBuild = copyBuild;
         this.saveBuild = saveBuild;
         this.editBuild = editBuild;
         this.deleteBuild = deleteBuild;
@@ -122,6 +125,31 @@ class BuildController {
         // The ETag of the build as it is now, so the builder can rename it right away, replay or not.
         UUID id = UUID.fromString(result.location().substring(result.location().lastIndexOf('/') + 1));
         myBuilds.get(owner, id).ifPresent((row) -> response.eTag(ETags.of(row.version())));
+        return response.body(result.body());
+    }
+
+    /**
+     * BLD-06 (US-15): copy someone's public build into my builds. A replay of
+     * the same Idempotency-Key within 24 h answers as the first request did.
+     */
+    @PostMapping("/v1/builds/{id}/copies")
+    ResponseEntity<String> copy(@PathVariable String id,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID owner = owner(jwt);
+        UUID source = parse(id);
+        Stored result = idempotencyKeys.execute("builds:" + owner, idempotencyKey, IdempotencyKeys.hash("copy:" + source),
+                () -> {
+                    UUID created = copyBuild.copy(owner, source);
+                    return new Stored(201, "/v1/builds/" + created,
+                            json.writeValueAsString(BuildJson.view(row(owner, created))));
+                });
+        UUID created = UUID.fromString(result.location().substring(result.location().lastIndexOf('/') + 1));
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(result.status())
+            .cacheControl(PRIVATE)
+            .contentType(MediaType.APPLICATION_JSON)
+            .location(URI.create(result.location()));
+        myBuilds.get(owner, created).ifPresent((row) -> response.eTag(ETags.of(row.version())));
         return response.body(result.body());
     }
 

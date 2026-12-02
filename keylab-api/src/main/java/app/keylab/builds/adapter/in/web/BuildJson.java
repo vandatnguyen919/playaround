@@ -149,10 +149,15 @@ final class BuildJson {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record BuildView(UUID id, String name, String visibility, Owner owner, int likeCount, long version,
             Instant createdAt, Instant updatedAt, String layout, @JsonProperty("switch") SwitchPick switchPick,
-            List<ModPick> mods, KeycapsPick keycaps, @JsonProperty("case") CasePick casePick, String deskPad) {
+            List<ModPick> mods, KeycapsPick keycaps, @JsonProperty("case") CasePick casePick, String deskPad,
+            CopiedFrom copiedFrom) {
     }
 
     record Owner(String username) {
+    }
+
+    /** US-15: the build this one was copied from. */
+    record CopiedFrom(UUID buildId) {
     }
 
     record SwitchPick(String slug, String variant) {
@@ -189,6 +194,6 @@ final class BuildJson {
                 row.keycapSet() == null ? null
                         : new KeycapsPick(row.keycapSet(), row.keycapProfile(), row.keycapMaterial()),
                 hasCase ? new CasePick(row.caseMaterial(), row.caseColor(), row.plate(), row.mount()) : null,
-                row.deskPad());
+                row.deskPad(), row.copiedFrom() == null ? null : new CopiedFrom(row.copiedFrom()));
     }
 }

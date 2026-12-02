@@ -263,7 +263,7 @@ export interface paths {
         put?: never;
         /**
          * Copy a public build into my builds
-         * @description **BLD-06** · access: Member · stories: US-15 · module: `builds`
+         * @description **BLD-06** · access: Member · stories: US-15 · module: `builds`. The copy is private, at version 1 with the source's current parts, and names its source in `copiedFrom`. A private, deleted or unknown source is 404 `build_not_found`. A replay of the same Idempotency-Key within 24 h answers as the first request did.
          */
         post: operations["copyBuild"];
         delete?: never;

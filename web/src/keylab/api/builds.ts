@@ -80,6 +80,14 @@ export async function createBuild(body: BuildInput, idempotencyKey: string): Pro
   return response.data
 }
 
+/** BLD-06 (US-15): a private copy of someone's public build, credited in copiedFrom. */
+export async function copyBuild(id: string, idempotencyKey: string = crypto.randomUUID()): Promise<Build> {
+  const response = await keylab.post<Build>(`/builds/${encodeURIComponent(id)}/copies`, undefined, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+  return response.data
+}
+
 /** The If-Match tag of a build as the API sent it. */
 export function etagOf(build: Pick<Build, 'version'>): string {
   return `"${build.version ?? 0}"`
