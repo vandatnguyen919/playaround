@@ -86,6 +86,15 @@ class JdbcProfiles implements Profiles {
     }
 
     @Override
+    public boolean allowsTrySetup(UUID owner) {
+        return jdbc.sql("SELECT allow_try_setup FROM community.profiles WHERE user_id = ?")
+            .param(owner)
+            .query(Boolean.class)
+            .optional()
+            .orElse(true);
+    }
+
+    @Override
     public boolean addIfAbsent(Profile profile) {
         ProfileFields f = profile.fields();
         // No conflict target: an existing row for the member or a taken username both skip the insert.

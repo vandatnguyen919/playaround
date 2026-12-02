@@ -191,7 +191,18 @@ function Profile({
           <StatTiles stats={user.stats} onOpen={setPeople} />
           <div className="pv-row">
             <SoundSignatureCard sig={user.soundSignature} own={false} />
-            <DailyDriverCard build={dailyDriver} names={names} own={false} />
+            <DailyDriverCard
+              build={dailyDriver}
+              names={names}
+              own={false}
+              extra={
+                dailyDriver && user.allowTrySetup !== false ? (
+                  <Link className="kc primary pv-try" to={`/keylab/playground?build=${dailyDriver.id}`} data-testid="try-setup">
+                    Try their setup
+                  </Link>
+                ) : null
+              }
+            />
           </div>
           <BadgeList badges={user.badges} own={false} />
           <section aria-label="Profile content" className="pv-content">

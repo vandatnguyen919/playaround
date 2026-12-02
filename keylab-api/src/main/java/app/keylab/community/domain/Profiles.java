@@ -20,6 +20,9 @@ public interface Profiles {
     /** Whether the owner keeps the profile private (US-17; Settings → Privacy sets it with US-29). */
     boolean isPrivate(UUID owner);
 
+    /** Whether visitors may load the owner's daily driver in the playground (US-19). */
+    boolean allowsTrySetup(UUID owner);
+
     /**
      * Writes a member's first profile unless they have one already or its
      * username is taken.

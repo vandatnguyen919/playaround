@@ -4870,6 +4870,10 @@ components:
           - none
           - following
           - requested
+        allowTrySetup:
+          type: boolean
+          description: US-19; false when the owner turned off "Let people try my setup". The app
+            shows Try their setup only while this is true and there is a daily driver.
         self:
           type: boolean
           description: SOC-01 only; true when the caller is the profile's owner.

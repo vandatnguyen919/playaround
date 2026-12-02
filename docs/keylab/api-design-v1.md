@@ -219,6 +219,8 @@ The build body that BLD-02 accepts and BLD-03 returns:
 
 The caller is always `/v1/me`; anyone else is `/v1/users/{username}`.
 
+Try their setup (US-19): SOC-01 says `allowTrySetup` (`community.profiles.allow_try_setup`, on at first; Settings → Privacy turns it off with US-29). The button opens `/keylab/playground?build={dailyDriver.id}`, which reads the build through BLD-03 and plays it through BLD-10, so guests can try a public daily driver too. The module is `community`, not `builds` as the story says: the setting is part of the profile, and builds needs nothing new.
+
 Follows (US-18): `community.follows` keeps one row per follower and followee, `active` or `requested`. Following a private profile is a request (`202`); only active follows count in the stats, appear in SOC-08 and open a private profile. Approving requests comes with Settings → Privacy (US-29). A new active follow goes on the follower's timeline. SOC-01 adds `followStatus` (none, following, requested) and `self`.
 
 Public profiles (US-17): SOC-01 to SOC-06 are open to guests and never cached, since what they show depends on who asks. A profile is private when `community.profiles.private` is set (Settings → Privacy writes it with US-29); until follows (US-18) only its owner sees past the header, and its lists answer `403 profile_private`. SOC-02 and SOC-04 list newest first; SOC-04 items carry at most four items each for the folder swatches plus `itemCount`, and SOC-05 every item. SOC-06 is written from events (`BuildPublished` now, follows, likes and collections with their stories), each build published once; names are read when the timeline is shown, so a build that went private or was deleted drops out. The app's public profile lives at `/keylab/u/{username}`.

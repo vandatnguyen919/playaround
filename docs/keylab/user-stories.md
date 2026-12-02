@@ -349,15 +349,15 @@ As a member, I want to follow and unfollow people, and request to follow private
 
 As a member, I want “Try their setup” to load someone's daily driver in the playground.
 
-- **Module:** `builds` · **Endpoints:** SOC-01, BLD-03, BLD-10 · **Depends on:** US-17, US-14 · **Points:** 2 · **Priority:** Low
+- **Module:** `community` (the setting lives on the profile; builds needs nothing new) · **Endpoints:** SOC-01, BLD-03, BLD-10 · **Depends on:** US-17, US-14 · **Points:** 2 · **Priority:** Low
 - **Screens:** Public profile, Playground → [PublicProfileDesktop](design/screens/PublicProfileDesktop.png), [PublicProfileMobile](design/screens/PublicProfileMobile.png), [PlaygroundDesktop](design/screens/PlaygroundDesktop.png), [PlaygroundMobile](design/screens/PlaygroundMobile.png)
 - **Ticket:** [Notion](https://www.notion.so/4130b3b780c68114a156f52e4bb934e7)
 
 **Done when**
 
-- [ ] Button opens the playground with their daily driver loaded
-- [ ] Hidden when the owner turns off Let people try my setup
-- [ ] Works for guests too
+- [x] Button opens the playground with their daily driver loaded
+- [x] Hidden when the owner turns off Let people try my setup
+- [x] Works for guests too
 
 ### US-20 · Community gallery with authors
 

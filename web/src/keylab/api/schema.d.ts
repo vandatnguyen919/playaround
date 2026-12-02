@@ -622,13 +622,13 @@ export interface paths {
         get?: never;
         /**
          * Follow (or request to follow)
-         * @description **SOC-07** · access: Member · stories: US-18 · module: `community`
+         * @description **SOC-07** · access: Member · stories: US-18 · module: `community`. Idempotent: following again answers as the first time did. `202 requested` on a private profile until its owner approves. 404 `user_not_found`; 409 `cannot_follow_self`.
          */
         put: operations["follow"];
         post?: never;
         /**
          * Unfollow
-         * @description **SOC-07** · access: Member · stories: US-18 · module: `community`
+         * @description **SOC-07** · access: Member · stories: US-18 · module: `community`. Ends a follow or a request; idempotent, `204` even when there was none.
          */
         delete: operations["unfollow"];
         options?: never;
@@ -645,7 +645,7 @@ export interface paths {
         };
         /**
          * Followers
-         * @description **SOC-08** · access: Public · stories: US-18 · module: `community`
+         * @description **SOC-08** · access: Public · stories: US-18 · module: `community`. Active follows only, newest first, paged by cursor. 403 `profile_private` on a restricted profile.
          */
         get: operations["listFollowers"];
         put?: never;
@@ -2050,6 +2050,8 @@ export interface components {
              * @enum {string}
              */
             followStatus?: "none" | "following" | "requested";
+            /** @description US-19; false when the owner turned off "Let people try my setup". The app shows Try their setup only while this is true and there is a daily driver. */
+            allowTrySetup?: boolean;
             /** @description SOC-01 only; true when the caller is the profile's owner. */
             self?: boolean;
             /** @description Owner only; true when some of their collections are private (the lock on the Collections tab). */
