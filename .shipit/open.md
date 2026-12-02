@@ -1,5 +1,50 @@
 # Open
 
+## KL3 stories after US-24: US-26, US-25, US-16, US-17, US-18, US-19, US-20, US-21, US-22, US-15, US-23 (2026-12-02, local branches)
+
+One commit per story on stacked local branches, in this order, each branched from the one before:
+`feat/us-26-daily-driver-tabs`, `feat/us-25-avatar`, `feat/us-16-my-profile`,
+`feat/us-17-public-profile`, `feat/us-18-follow`, `feat/us-19-try-setup`, `feat/us-20-gallery`,
+`feat/us-21-likes`, `feat/us-22-collections`, `feat/us-15-copy-build`, `feat/us-23-report-block`.
+Nothing is pushed, and there are no PRs yet. Each story's specs (user-stories.md, api-design-v1.md,
+openapi-v1.yaml, database-design.md and modulith-plan.md where relevant) changed in its own commit.
+Verified per story: the community, builds, modularity and architecture tests (new
+`ProfileOverviewApiTest`, `PublicProfileApiTest`, `FollowApiTest`, `TrySetupApiTest`,
+`GalleryApiTest`, `LikeApiTest`, `CollectionWriteApiTest`, `CopyBuildApiTest`,
+`BlockReportApiTest`); web unit tests (110), `tsc -b`, lint. Left:
+
+- **Notion tickets not updated:** Notion is not authorized in this session. Next action, once each
+  PR exists: tick the "Done when" items (all ticked in user-stories.md), set PR, set Status
+  In review, and fix the ticket's fields as follows:
+  - US-26, US-25, US-16, US-17, US-18: no field changes beyond what the earlier summary of each
+    commit says. US-17 also ticked US-26's public-tabs item.
+  - US-19: Module `community`, not `builds` (the setting lives on the profile).
+  - US-20: Module `community`, plus `moderation` (featured slots) and `backoffice` (suspensions).
+  - US-21: Module `community`; builds gained `BuildsApi.setLikeCount`.
+  - US-22: no change.
+  - US-15: no change.
+  - US-23: Module `community` and `moderation` (reports land in `moderation.reports`); screens add
+    Settings · Privacy (AccountDesktop, AccountMobile) for the block list.
+- **Not run:** the full keylab-api suite in one go, e2e specs for these stories, a keylab-api
+  restart from the new jar, and a browser check against the designs. Next action: Dan says
+  when to restart keylab-api; then run the suite and check the pages.
+- **Rows another story writes:** `moderation.featured_slots` (US-42), `backoffice.suspended_users`
+  (US-41), `profiles.private` and `profiles.allow_try_setup` (US-29). Until then they are set
+  through SQL, as the tests do. Approving follow requests waits for US-29 too.
+- **Like counts recount on each like** and go to `builds.like_count` directly; the Redis counter
+  and the copy job in database-design.md are not built.
+- **Reports skip `ReportFiled`:** community calls `moderation.ReportInbox`, because community
+  already depends on moderation and an event would make a cycle. A repeat report by the same
+  person is ignored by a unique index, so SOC-12 needs no Idempotency-Key.
+- **Controls not in the designs:** Collect and its dialog, collection Rename / Make public /
+  Delete and the item ×, Copy to my builds, the report reason dialog, the Settings page beyond
+  its Blocked accounts row (only that row is built; US-27 to US-34 build the rest). Next action:
+  Dan reviews.
+- **Badges `tried-25` and `featured`, and the Switches tried stat,** have no source yet and show
+  "—" or stay locked.
+- **CollectionItemInput.targetId** is a build id or a switch slug (openapi changed), since
+  collections keep switches by slug.
+
 ## KL2-1 Parts catalog: seed and CAT-05 to CAT-08 (2026-11-20)
 
 PR #63 open (`feat/kl2-1-parts-catalog`); Notion ticket In review with five Done when items
