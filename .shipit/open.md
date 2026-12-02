@@ -1,20 +1,33 @@
 # Open
 
-## KL3 stories after US-24: US-26, US-25, US-16, US-17, US-18, US-19, US-20, US-21, US-22, US-15, US-23 (2026-12-02, local branches)
+## KL3 stories after US-24: US-26, US-25, US-16, US-17, US-18, US-19, US-20, US-21, US-22, US-15, US-23 (2026-12-02, PRs #86 to #96)
 
-One commit per story on stacked local branches, in this order, each branched from the one before:
+One commit per story on stacked branches, in this order, each branched from the one before:
 `feat/us-26-daily-driver-tabs`, `feat/us-25-avatar`, `feat/us-16-my-profile`,
 `feat/us-17-public-profile`, `feat/us-18-follow`, `feat/us-19-try-setup`, `feat/us-20-gallery`,
 `feat/us-21-likes`, `feat/us-22-collections`, `feat/us-15-copy-build`, `feat/us-23-report-block`.
-PRs are listed below. Each story's specs (user-stories.md, api-design-v1.md,
+Pushed 2026-12-02; one stacked PR per branch, each based on the branch before (the first on
+US-24's #85). Set each Notion ticket's PR to its link:
+  - US-26: https://github.com/vandatnguyen919/playaround/pull/86
+  - US-25: https://github.com/vandatnguyen919/playaround/pull/87
+  - US-16: https://github.com/vandatnguyen919/playaround/pull/88
+  - US-17: https://github.com/vandatnguyen919/playaround/pull/89
+  - US-18: https://github.com/vandatnguyen919/playaround/pull/90
+  - US-19: https://github.com/vandatnguyen919/playaround/pull/91
+  - US-20: https://github.com/vandatnguyen919/playaround/pull/92
+  - US-21: https://github.com/vandatnguyen919/playaround/pull/93
+  - US-22: https://github.com/vandatnguyen919/playaround/pull/94
+  - US-15: https://github.com/vandatnguyen919/playaround/pull/95
+  - US-23: https://github.com/vandatnguyen919/playaround/pull/96
+
+Each story's specs (user-stories.md, api-design-v1.md,
 openapi-v1.yaml, database-design.md and modulith-plan.md where relevant) changed in its own commit.
 Verified per story: the community, builds, modularity and architecture tests (new
 `ProfileOverviewApiTest`, `PublicProfileApiTest`, `FollowApiTest`, `TrySetupApiTest`,
 `GalleryApiTest`, `LikeApiTest`, `CollectionWriteApiTest`, `CopyBuildApiTest`,
 `BlockReportApiTest`); web unit tests (110), `tsc -b`, lint. Left:
 
-- **Notion tickets not updated:** Notion is not authorized in this session. Next action, once each
-  PR exists: tick the "Done when" items (all ticked in user-stories.md), set PR, set Status
+- **Notion tickets not updated:** Notion is not authorized in this session. Next action: tick the "Done when" items (all ticked in user-stories.md), set PR, set Status
   In review, and fix the ticket's fields as follows:
   - US-26, US-25, US-16, US-17, US-18: no field changes beyond what the earlier summary of each
     commit says. US-17 also ticked US-26's public-tabs item.
