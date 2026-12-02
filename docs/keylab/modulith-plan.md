@@ -110,9 +110,12 @@ invalid one `domain/InvalidSoundMix.java`.
       US-10 added PartsLists (BLD-07) with the domain's PartsList and
       PartsListView, and PartsListController; it is a use case, not a
       query, because it needs the catalog's names.
-      BuildsApi waits for US-26.)
+      US-26 added BuildsApi with BuildSummary, implemented on the read
+      side by query/BuildsDirectory.)
       BuildsApi.java          public: isPublicBuildOf(owner, buildId), for
-                              community's daily-driver check (US-26)
+                              community's daily-driver check (US-26), and
+                              visible(ids, viewer) for builds on profiles
+      BuildSummary.java       public: a build by slugs, its owner by id
       BuildPublished.java     public event: a build became public, or a public
                               build saved a new version
       BuildWithdrawn.java     public event: a public build went private or was
@@ -205,17 +208,24 @@ not inside a story.
   `CommunityArchitectureTest`:
 
       community/
-        domain/        Profile (aggregate), ProfileFields, Links, Usernames,
-                       ProfileRules, UsernameProblem, Profiles (port),
-                       InvalidProfile, UsernameTaken, ProfileChangedMeanwhile
+        domain/        Profile (aggregate), ProfileFields, ProfileEdit, Links,
+                       PublicTabs, Usernames, ProfileRules, UsernameProblem,
+                       Profiles and PinnableBuilds (ports), InvalidProfile,
+                       UsernameTaken, ProfileChangedMeanwhile
         application/   OpenProfile (ME-01, makes the profile on first use),
-                       EditProfile (ME-02), CheckUsername (ME-03)
-        adapter/in/web/          ProfileController, ProfileJson, CommunityProblems
+                       EditProfile (ME-02), CheckUsername (ME-03),
+                       ClearDailyDriver (US-26)
+        query/         ProfileBuilds: builds on profiles, through BuildsApi
+        adapter/in/web/          ProfileController, ProfileJson, BuildViews,
+                                 CommunityProblems
+        adapter/in/events/       BuildEventsListener: BuildWithdrawn clears a pin
         adapter/out/persistence/ JdbcProfiles: community.profiles
+        adapter/out/builds/      PinnableBuilds through builds.BuildsApi
         onboarding/    US-01, thin
 
-  Next: `adapter/in/events` listens to `BuildPublished` and `BuildWithdrawn`
-  (timeline, daily-driver pin); publishes `UserFollowed`.
+  `community` depends on `builds` (US-26): it calls `BuildsApi` and listens
+  to `BuildWithdrawn`, so `builds` must never refer to a community type.
+  Next: the timeline listens to `BuildPublished`; publishes `UserFollowed`.
 - `moderation`: thin; `ModerationController` (ADM-09, ADM-10) -> service -> JDBC.
 - `account`: thin; settings, identities through Keycloak, export and deletion jobs.
 - `billing`: ports and adapters; `adapter/out/provider` for the payment

@@ -285,7 +285,7 @@ As a member, I want to choose my daily driver and which tabs are public.
 
 **Done when**
 
-- [ ] Only my public builds can be pinned
+- [x] Only my public builds can be pinned
 - [ ] Public tabs toggles hide tabs from visitors (403 tab_private on their endpoints)
 - [ ] Changes show on My profile right after save
 

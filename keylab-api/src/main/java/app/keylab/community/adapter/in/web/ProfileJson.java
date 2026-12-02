@@ -6,10 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import app.keylab.community.domain.Links;
 import app.keylab.community.domain.Profile;
+import app.keylab.community.domain.ProfileEdit;
 import app.keylab.community.domain.ProfileFields;
+import app.keylab.community.domain.PublicTabs;
 import app.keylab.shared.problem.ApiProblem;
 import app.keylab.shared.problem.FieldError;
 
@@ -23,20 +26,20 @@ import tools.jackson.databind.node.ObjectNode;
  */
 final class ProfileJson {
 
-    /** What ME-02 takes in US-24. */
-    static final Set<String> FIELDS = Set.of("displayName", "username", "bio", "location", "links");
-    /** In ME-02's schema, but their rules come with US-26. */
-    static final Set<String> LATER = Set.of("dailyDriverBuildId", "publicTabs");
+    /** What ME-02 takes: US-24's header fields, US-26's pin and tabs. */
+    static final Set<String> FIELDS = Set.of("displayName", "username", "bio", "location", "links",
+            "dailyDriverBuildId", "publicTabs");
+    static final Set<String> TEXT = Set.of("displayName", "username", "bio", "location");
     static final Set<String> LINKS = Set.of("website", "youtube", "instagram", "discord");
+    static final Set<String> TABS = Set.of("builds", "liked", "collections", "activity");
 
     private ProfileJson() {
     }
 
-    /** The {@code Me} schema, with what US-24 knows; stats, daily driver and badges arrive with US-16 and US-26. */
-    static Map<String, Object> me(Profile profile, String email, Collection<String> roles) {
+    /** The header fields every view of a profile shares (PublicProfile in openapi-v1.yaml). */
+    static Map<String, Object> header(Profile profile) {
         ProfileFields f = profile.fields();
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("id", profile.owner());
         body.put("username", f.username());
         body.put("displayName", f.displayName());
         body.put("bio", f.bio());
@@ -48,12 +51,43 @@ final class ProfileJson {
         body.put("initials", profile.initials());
         body.put("avatarColor", profile.avatarColor());
         body.put("links", links(f.links()));
+        return body;
+    }
+
+    /** The {@code Me} schema; stats, sound signature and badges arrive with US-16. */
+    static Map<String, Object> me(Profile profile, String email, Collection<String> roles,
+            Map<String, Object> dailyDriver) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", profile.owner());
+        body.putAll(header(profile));
         body.put("restricted", false);
+        body.put("dailyDriver", dailyDriver);
+        body.put("publicTabs", tabs(profile.tabs()));
         if (email != null) {
             body.put("email", email);
         }
         body.put("roles", roles);
         return body;
+    }
+
+    /** A profile as a UserRef: who owns a build, who follows whom. */
+    static Map<String, Object> ref(Profile profile) {
+        Map<String, Object> ref = new LinkedHashMap<>();
+        ref.put("username", profile.fields().username());
+        ref.put("displayName", profile.fields().displayName());
+        ref.put("avatarUrl", null);
+        ref.put("initials", profile.initials());
+        ref.put("avatarColor", profile.avatarColor());
+        return ref;
+    }
+
+    static Map<String, Boolean> tabs(PublicTabs tabs) {
+        Map<String, Boolean> out = new LinkedHashMap<>();
+        out.put("builds", tabs.builds());
+        out.put("liked", tabs.liked());
+        out.put("collections", tabs.collections());
+        out.put("activity", tabs.activity());
+        return out;
     }
 
     private static Map<String, String> links(Links links) {
@@ -71,20 +105,24 @@ final class ProfileJson {
         }
     }
 
-    /** The editable fields as JSON, the target a patch is merged into. */
-    static JsonNode editable(ProfileFields f, JsonMapper json) {
+    /** Everything ME-02 edits, as JSON: the target a patch is merged into. */
+    static JsonNode editable(ProfileEdit edit, JsonMapper json) {
+        ProfileFields f = edit.fields();
         ObjectNode node = json.createObjectNode();
         node.put("displayName", f.displayName());
         node.put("username", f.username());
         node.put("bio", f.bio());
         node.put("location", f.location());
         node.set("links", json.valueToTree(links(f.links())));
+        node.put("dailyDriverBuildId", edit.dailyDriver() == null ? null : edit.dailyDriver().toString());
+        node.set("publicTabs", json.valueToTree(tabs(edit.tabs())));
         return node;
     }
 
     /**
-     * Checks a patch's names and types before it is merged: only US-24's
-     * fields, strings or null, links an object.
+     * Checks a patch's names and types before it is merged: only ME-02's
+     * fields; text fields strings or null; links an object of strings;
+     * the pin a build id or null; the tabs an object of booleans.
      *
      * @throws ApiProblem 422 naming each field that is not
      */
@@ -93,28 +131,22 @@ final class ProfileJson {
         for (Map.Entry<String, JsonNode> entry : patch.properties()) {
             String name = entry.getKey();
             JsonNode value = entry.getValue();
-            if (LATER.contains(name)) {
-                wrong.add(new FieldError("/" + name, "not_editable_yet", "This can't be changed yet."));
-            }
-            else if (!FIELDS.contains(name)) {
+            if (!FIELDS.contains(name)) {
                 wrong.add(new FieldError("/" + name, "unknown", "This field is not part of a profile."));
             }
             else if (name.equals("links")) {
+                checkObject(value, "/links", LINKS, true, "This link is not offered.", wrong);
+            }
+            else if (name.equals("publicTabs")) {
                 if (value.isNull()) {
+                    wrong.add(new FieldError("/publicTabs", "type", "Must be an object."));
                     continue;
                 }
-                if (!value.isObject()) {
-                    wrong.add(new FieldError("/links", "type", "Must be an object or null."));
-                    continue;
-                }
-                for (Map.Entry<String, JsonNode> link : value.properties()) {
-                    String pointer = "/links/" + link.getKey();
-                    if (!LINKS.contains(link.getKey())) {
-                        wrong.add(new FieldError(pointer, "unknown", "This link is not offered."));
-                    }
-                    else if (!link.getValue().isNull() && !link.getValue().isString()) {
-                        wrong.add(new FieldError(pointer, "type", "Must be a string or null."));
-                    }
+                checkObject(value, "/publicTabs", TABS, false, "There is no such tab.", wrong);
+            }
+            else if (name.equals("dailyDriverBuildId")) {
+                if (!value.isNull() && !(value.isString() && isUuid(value.asString()))) {
+                    wrong.add(new FieldError("/dailyDriverBuildId", "type", "Must be a build id or null."));
                 }
             }
             else if (!value.isNull() && !value.isString()) {
@@ -126,12 +158,57 @@ final class ProfileJson {
         }
     }
 
-    /** The fields of a merged, checked patch. A removed field is null. */
-    static ProfileFields read(JsonNode merged) {
+    /** An object (or null) whose keys are known and whose values are strings (or booleans for tabs). */
+    private static void checkObject(JsonNode value, String at, Set<String> keys, boolean strings,
+            String unknownMessage, List<FieldError> wrong) {
+        if (value.isNull()) {
+            return;
+        }
+        if (!value.isObject()) {
+            wrong.add(new FieldError(at, "type", "Must be an object or null."));
+            return;
+        }
+        for (Map.Entry<String, JsonNode> item : value.properties()) {
+            String pointer = at + "/" + item.getKey();
+            JsonNode v = item.getValue();
+            if (!keys.contains(item.getKey())) {
+                wrong.add(new FieldError(pointer, "unknown", unknownMessage));
+            }
+            else if (strings && !v.isNull() && !v.isString()) {
+                wrong.add(new FieldError(pointer, "type", "Must be a string or null."));
+            }
+            else if (!strings && !v.isBoolean()) {
+                wrong.add(new FieldError(pointer, "type", "Must be true or false."));
+            }
+        }
+    }
+
+    private static boolean isUuid(String text) {
+        try {
+            UUID.fromString(text);
+            return text.length() == 36;
+        }
+        catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    /** What a merged, checked patch asks for. A removed field is null. */
+    static ProfileEdit read(JsonNode merged) {
         JsonNode links = merged.path("links");
-        return new ProfileFields(text(merged, "displayName"), text(merged, "username"), text(merged, "bio"),
-                text(merged, "location"), new Links(text(links, "website"), text(links, "youtube"),
-                        text(links, "instagram"), text(links, "discord")));
+        ProfileFields fields = new ProfileFields(text(merged, "displayName"), text(merged, "username"),
+                text(merged, "bio"), text(merged, "location"), new Links(text(links, "website"),
+                        text(links, "youtube"), text(links, "instagram"), text(links, "discord")));
+        String pin = text(merged, "dailyDriverBuildId");
+        JsonNode tabs = merged.path("publicTabs");
+        return new ProfileEdit(fields, pin == null ? null : UUID.fromString(pin),
+                new PublicTabs(flag(tabs, "builds"), flag(tabs, "liked"), flag(tabs, "collections"),
+                        flag(tabs, "activity")));
+    }
+
+    private static boolean flag(JsonNode tabs, String tab) {
+        JsonNode value = tabs.get(tab);
+        return value == null || !value.isBoolean() || value.asBoolean();
     }
 
     private static String text(JsonNode node, String field) {

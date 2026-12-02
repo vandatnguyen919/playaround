@@ -10,6 +10,7 @@ import app.keylab.community.domain.Profile;
 import app.keylab.community.domain.ProfileChangedMeanwhile;
 import app.keylab.community.domain.ProfileFields;
 import app.keylab.community.domain.Profiles;
+import app.keylab.community.domain.PublicTabs;
 import app.keylab.community.domain.UsernameTaken;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -34,6 +35,7 @@ class JdbcProfiles implements Profiles {
     public Optional<Profile> load(UUID owner) {
         return jdbc.sql("""
                 SELECT user_id, username, display_name, bio, location, website, youtube, instagram, discord,
+                  daily_driver_build_id, tab_builds, tab_liked, tab_collections, tab_activity,
                   avatar_color, joined_at, version
                 FROM community.profiles WHERE user_id = ?
                 """)
@@ -76,6 +78,8 @@ class JdbcProfiles implements Profiles {
                     UPDATE community.profiles
                     SET username = :username, display_name = :name, bio = :bio, location = :location,
                       website = :website, youtube = :youtube, instagram = :instagram, discord = :discord,
+                      daily_driver_build_id = :pin, tab_builds = :tabBuilds, tab_liked = :tabLiked,
+                      tab_collections = :tabCollections, tab_activity = :tabActivity,
                       updated_at = now(), version = version + 1
                     WHERE user_id = :owner AND version = :version
                     """)
@@ -87,6 +91,11 @@ class JdbcProfiles implements Profiles {
                 .param("youtube", f.links().youtube())
                 .param("instagram", f.links().instagram())
                 .param("discord", f.links().discord())
+                .param("pin", profile.dailyDriver())
+                .param("tabBuilds", profile.tabs().builds())
+                .param("tabLiked", profile.tabs().liked())
+                .param("tabCollections", profile.tabs().collections())
+                .param("tabActivity", profile.tabs().activity())
                 .param("owner", profile.owner())
                 .param("version", profile.version())
                 .update();
@@ -99,11 +108,24 @@ class JdbcProfiles implements Profiles {
         }
     }
 
+    @Override
+    public void clearPin(UUID owner, UUID buildId) {
+        jdbc.sql("""
+                UPDATE community.profiles SET daily_driver_build_id = NULL, updated_at = now(), version = version + 1
+                WHERE user_id = ? AND daily_driver_build_id = ?
+                """)
+            .params(owner, buildId)
+            .update();
+    }
+
     private static Profile row(ResultSet rs, int n) throws SQLException {
         return new Profile(rs.getObject("user_id", UUID.class),
                 new ProfileFields(rs.getString("display_name"), rs.getString("username"), rs.getString("bio"),
                         rs.getString("location"), new Links(rs.getString("website"), rs.getString("youtube"),
                                 rs.getString("instagram"), rs.getString("discord"))),
+                rs.getObject("daily_driver_build_id", UUID.class),
+                new PublicTabs(rs.getBoolean("tab_builds"), rs.getBoolean("tab_liked"),
+                        rs.getBoolean("tab_collections"), rs.getBoolean("tab_activity")),
                 rs.getString("avatar_color"), rs.getTimestamp("joined_at").toInstant(), rs.getLong("version"));
     }
 }
